@@ -11,7 +11,7 @@ const supabase =
     : null;
 
 /** Bump this every time you deploy so Settings shows you’re on the build you think. */
-const APP_VERSION = '28.11.26, Added Other Tab and some Contents (BIG update!)';
+const APP_VERSION = '29.11.26, Added Other Tab and some Contents (BIG update!) + improved sleep timer, added ST and Fluch der Karibik!';
 
 let LIBRARY = [];
 /** Movies / shows / standalone songs (merged into LIBRARY with .kind). */
@@ -19,7 +19,7 @@ let OTHER_RAW = { movies: [], shows: [], songs: [] };
 let otherViewTab = "movies"; // "movies" | "shows" | "songs"
 let otherLocalQuery = "";
 
-const DEV_DURATION_TOOL = true; // true only when scanning
+const DEV_DURATION_TOOL = false; // true only when scanning
 
 const state = {
   currentGame: null,
@@ -1630,7 +1630,7 @@ let softEndStartRemainMs = 0;
 
 // ── Sleep / Ruhemodus ──
 let sleepEndsAt = 0;       // Date.now() deadline (duration mode)
-let sleepMode = null;      // null | "duration" | "end"
+let sleepMode = null;      // null | "duration" | "end" | "queue"
 let sleepTickId = null;
 
 // Fullscreen queue: true = prefer expanded in FS; false = prefer small floating
@@ -7030,6 +7030,7 @@ function exitPlaylistEditMode(discard) {
     }
   }
   document.body.classList.remove("pl-editing");
+  trackListEl?.classList.remove("is-editing");
   document.querySelectorAll(".pl-cover-edit-hit").forEach((n) => n.remove());
   document.querySelectorAll(".pl-cover-hit-wrap").forEach((wrap) => {
     const parent = wrap.parentNode;
@@ -7407,7 +7408,7 @@ function renderPlaylistEditUI() {
       <img class="pl-track-cover" src="${escapeHtml(trackCoverUrl(g, t))}" alt="" draggable="false">
       <div class="track-meta">
         <span class="track-name">${escapeHtml(t.title)}</span>
-        <span class="track-sub">${escapeHtml(((s) => (s && s !== "undefined" && s !== t.title ? s : ""))(t.album || t.albumTitle || trackAlbumLabelFs(game, t) || ""))}</span>
+        <span class="track-sub">${escapeHtml(((s) => (s && s !== "undefined" && s !== t.title ? s : ""))(t.album || t.albumTitle || trackAlbumLabelFs(g, t) || gameLabel || ""))}</span>
       </div>
       ${
         trackSupportsXLoops(t)
@@ -11204,6 +11205,12 @@ function nextTrack(fromNaturalEnd = false) {
 
   const atLast = state.queueIndex >= state.queue.length - 1;
 
+  // Sleep: end of queue (real end — also overrides queueLoop wrap)
+  if (fromNaturalEnd && sleepMode === "queue" && atLast) {
+    fireSleepTimer();
+    return;
+  }
+
   if (atLast && !settings.queueLoop) {
     // Stop after last track (no wrap)
     stopSource();
@@ -12176,6 +12183,7 @@ function shuffleItemsIntoQueueAfterCurrent(incoming) {
 }
 
 function renderQueue() {
+  invalidateSleepQueueEstimate?.();
   const lists = [$("#queue-list"), $("#fs-queue-list")].filter(Boolean);
   if (!lists.length) return;
 
@@ -15687,49 +15695,6 @@ function remainingTrackSec() {
   return Math.max(0, dur - pos);
 }
 
-/** Ms until playback of this song fully ends (incl. soft-end transition). */
-function estimateMsUntilSongEnd() {
-  if (transitioning && audioCtx) {
-    const sec = getTransitionSec();
-    const left = Math.max(0, sec - (audioCtx.currentTime - transitionStartedAt));
-    return left * 1000;
-  }
-
-  const dur =
-    state.duration ||
-    decodedBuffer?.duration ||
-    (mediaEl && mediaEl.duration) ||
-    0;
-  const pos = getPlaybackPosition();
-  let rem = Math.max(0, dur - pos);
-
-  // Soft-end: after first full playthrough, fade still runs before next track
-  const loopStart = typeof getLoopStartSec === "function" ? getLoopStartSec() : 0;
-  const willSoftEnd =
-    !useMediaEl &&
-    (state.loopMode === "off" || state.loopMode === "count") &&
-    (loopStart > 0 || forceFullLoop) &&
-    lastLoopCycle < 0 &&
-    !transitioning;
-
-  if (willSoftEnd) {
-    rem += Math.max(0, getTransitionSec());
-  }
-
-  return rem * 1000;
-}
-
-function updateSleepEndLabel() {
-  const el = $("#sleep-end-label");
-  if (!el) return;
-  if (state.queueIndex < 0) {
-    el.textContent = "";
-    return;
-  }
-  const ms = estimateMsUntilSongEnd();
-  el.textContent = `(${formatTime(ms / 1000)})`;
-}
-
 let sleepPanelCloseTimer = null;
 
 function closeSleepPanel() {
@@ -15768,6 +15733,143 @@ function positionSleepPanel() {
   panel.style.left = `${left}px`;
   panel.style.top = `${top}px`;
 }
+/** One full play of a queue item (from start), incl. X-loops + transition if it has them. */
+function estimateQueueItemFullMs(item, loopsAfterFirst) {
+  if (!item?.track) return 0;
+  const track = item.track;
+  const dur = Number(track.duration) || 0;
+  if (!(dur > 0)) return 0;
+
+  if (state.loopMode === "one") return Infinity;
+
+  const isStream = isWebAudioFile(getTrackUrl(track));
+  // No X-loop → plays once, no transition
+  if (isStream || !trackSupportsXLoops(track)) return dur * 1000;
+
+  const fadeSec = Math.max(0, getTransitionSec());
+
+  // off: one playthrough + transition
+  if (state.loopMode !== "count") return (dur + fadeSec) * 1000;
+
+  const loopStart = track.LoopFromStoE ? 0 : Math.max(0, Number(track.loopStart) || 0);
+  const loopLen = Math.max(0.001, dur - loopStart);
+  const loops = Math.max(0, Number(loopsAfterFirst) || 0);
+
+  return (dur + loops * loopLen + fadeSec) * 1000;
+}
+
+function estimateMsUntilSongEnd() {
+  if (state.loopMode === "one") return Infinity;
+
+  if (transitioning && audioCtx) {
+    const sec = getTransitionSec();
+    return Math.max(0, sec - (audioCtx.currentTime - transitionStartedAt)) * 1000;
+  }
+
+  const dur =
+    state.duration ||
+    decodedBuffer?.duration ||
+    (mediaEl && mediaEl.duration) ||
+    0;
+  let rem = Math.max(0, dur - getPlaybackPosition());
+
+  const loopStart = getLoopStartSec();
+  // Only buffer playback with a loop point gets X-loops + transition
+  const hasLoop = !useMediaEl && !!decodedBuffer && (forceFullLoop || loopStart > 0);
+
+  if (hasLoop) {
+    if (state.loopMode === "count" && state.loopsRemaining > 0) {
+      const loopLen = Math.max(0.001, forceFullLoop ? dur : dur - loopStart);
+      rem += state.loopsRemaining * loopLen;
+    }
+    rem += Math.max(0, getTransitionSec());
+  }
+
+  return rem * 1000;
+}
+
+/** Cache for end-of-queue estimate (invalidated on queue / loop changes). */
+let sleepQueueEstCache = { sig: "", ms: 0 };
+
+function sleepQueueEstimateSig() {
+  const parts = [
+    state.queueIndex,
+    state.queue.length,
+    state.loopMode,
+    state.loopsRemaining,
+    settings.loopTimes,
+    state.playingPlaylistId || "",
+    settings.transitionSec,
+  ];
+  for (let i = Math.max(0, state.queueIndex); i < state.queue.length; i++) {
+    const it = state.queue[i];
+    const t = it?.track;
+    parts.push(
+      it?.gameId || "",
+      t?.id || "",
+      t?.duration || 0,
+      t?.xLoops,
+      t?.loopStart || 0,
+      t?.LoopFromStoE ? 1 : 0
+    );
+    if (state.playingPlaylistId && typeof getPlaylistTrackLoops === "function") {
+      const pl = getPlaylist(state.playingPlaylistId);
+      parts.push(getPlaylistTrackLoops(pl, it?.gameId, t?.id) ?? "");
+    }
+  }
+  return parts.join("|");
+}
+
+function invalidateSleepQueueEstimate() {
+  sleepQueueEstCache.sig = "";
+}
+
+function estimateMsUntilQueueEnd() {
+  if (state.queueIndex < 0 || !state.queue.length) return 0;
+  if (state.loopMode === "one") return Infinity;
+
+  const sig = sleepQueueEstimateSig();
+  // Current song remaining is live — only cache the *rest* of the queue
+  let restMs = 0;
+  if (sleepQueueEstCache.sig === sig) {
+    restMs = sleepQueueEstCache.ms;
+  } else {
+    restMs = 0;
+    for (let i = state.queueIndex + 1; i < state.queue.length; i++) {
+      const item = state.queue[i];
+      const loops =
+        state.loopMode === "count" && typeof resolveLoopsForQueueItem === "function"
+          ? resolveLoopsForQueueItem(item)
+          : 0;
+      const one = estimateQueueItemFullMs(item, loops);
+      if (!Number.isFinite(one)) return Infinity;
+      restMs += one;
+    }
+    sleepQueueEstCache = { sig, ms: restMs };
+  }
+
+  const cur = estimateMsUntilSongEnd();
+  if (!Number.isFinite(cur)) return Infinity;
+  return cur + restMs;
+}
+
+function formatSleepEndLabel(ms) {
+  if (!Number.isFinite(ms)) return "(∞)";
+  if (!(ms > 0)) return "";
+  return `(${formatTime(ms / 1000)})`;
+}
+
+function updateSleepEndLabel() {
+  const endEl = $("#sleep-end-label");
+  const qEl = $("#sleep-queue-label");
+  if (state.queueIndex < 0) {
+    if (endEl) endEl.textContent = "";
+    if (qEl) qEl.textContent = "";
+    return;
+  }
+  if (endEl) endEl.textContent = formatSleepEndLabel(estimateMsUntilSongEnd());
+  if (qEl) qEl.textContent = formatSleepEndLabel(estimateMsUntilQueueEnd());
+}
 
 function updateSleepUI() {
   const panel = $("#sleep-panel");
@@ -15781,7 +15883,6 @@ function updateSleepUI() {
   active?.classList.toggle("hidden", !on);
 
   if (!on) {
-    // still refresh end label if menu open
     if (panel && !panel.classList.contains("hidden")) {
       updateSleepEndLabel();
       positionSleepPanel();
@@ -15789,13 +15890,20 @@ function updateSleepUI() {
     return;
   }
 
-if (sleepMode === "end") {
-    if (cd) cd.textContent = formatTime(estimateMsUntilSongEnd() / 1000);
+  if (sleepMode === "end") {
+    if (cd) {
+      const ms = estimateMsUntilSongEnd();
+      cd.textContent = Number.isFinite(ms) ? formatTime(ms / 1000) : "∞";
+    }
+  } else if (sleepMode === "queue") {
+    if (cd) {
+      const ms = estimateMsUntilQueueEnd();
+      cd.textContent = Number.isFinite(ms) ? formatTime(ms / 1000) : "∞";
+    }
   } else if (cd) {
     cd.textContent = formatSleepCountdown(sleepEndsAt - Date.now());
   }
 }
-
 
 function clearSleepTick() {
   if (sleepTickId) {
@@ -15813,12 +15921,9 @@ function cancelSleepTimer() {
 
 function fireSleepTimer() {
   cancelSleepTimer();
-  // Stop playback / clear player
   try {
-    // Credit listen time up to the stop, then clear the clock
     if (typeof endListenSession === "function") endListenSession();
     if (state.playing) {
-      // force stop without toggling resume path oddly
       stopSource();
       state.playing = false;
       document.body.classList.remove("is-playing");
@@ -15826,7 +15931,6 @@ function fireSleepTimer() {
     resetPlayerToIdle();
   } catch (_) {}
 
-  // Try close (usually blocked for normal tabs / installed PWAs)
   try {
     window.close();
   } catch (_) {}
@@ -15845,8 +15949,7 @@ function startSleepTick() {
         fireSleepTimer();
         return;
       }
-    } else if (sleepMode === "end") {
-      // handled on natural track end + remaining display
+    } else if (sleepMode === "end" || sleepMode === "queue") {
       if (!state.playing && state.queueIndex < 0) {
         fireSleepTimer();
         return;
@@ -15867,22 +15970,36 @@ function startSleepDuration(minutes) {
 
 function startSleepEndOfSong() {
   if (state.queueIndex < 0) {
-    alert("Kein Song läuft.");
+    showToast("Kein Song läuft.");
     return;
   }
-  // Stay in "end" mode — fire only when this song actually ends (no early next track)
   sleepMode = "end";
   sleepEndsAt = 0;
   closeSleepPanel();
   startSleepTick();
 }
 
+function startSleepEndOfQueue() {
+  if (state.queueIndex < 0 || !state.queue.length) {
+    showToast("Keine Warteschlange vorhanden.");
+    return;
+  }
+  sleepMode = "queue";
+  sleepEndsAt = 0;
+  invalidateSleepQueueEstimate();
+  closeSleepPanel();
+  startSleepTick();
+}
+
 function addSleepMinutes(mins) {
   if (sleepMode === "end") {
-    // convert to duration from remaining + extra
-    const remMs = remainingTrackSec() * 1000;
+    const remMs = estimateMsUntilSongEnd();
     sleepMode = "duration";
-    sleepEndsAt = Date.now() + remMs + mins * 60 * 1000;
+    sleepEndsAt = Date.now() + (Number.isFinite(remMs) ? remMs : 0) + mins * 60 * 1000;
+  } else if (sleepMode === "queue") {
+    const remMs = estimateMsUntilQueueEnd();
+    sleepMode = "duration";
+    sleepEndsAt = Date.now() + (Number.isFinite(remMs) ? remMs : 0) + mins * 60 * 1000;
   } else if (sleepMode === "duration") {
     sleepEndsAt += mins * 60 * 1000;
   } else {
@@ -15942,6 +16059,11 @@ function bindSleepTimer() {
   panel?.querySelector('[data-sleep="end"]')?.addEventListener("click", (e) => {
     e.stopPropagation();
     startSleepEndOfSong();
+  });
+
+  panel?.querySelector('[data-sleep="queue"]')?.addEventListener("click", (e) => {
+    e.stopPropagation();
+    startSleepEndOfQueue();
   });
 
   const customInput = $("#sleep-custom-input");

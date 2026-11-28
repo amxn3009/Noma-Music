@@ -81,14 +81,15 @@
 
         <div id="sleep-panel" class="sleep-panel hidden" role="menu">
           <div class="sleep-panel-title">Ruhemodus</div>
-          <button type="button" data-sleep-min="10">10 Minuten</button>
           <button type="button" data-sleep-min="15">15 Minuten</button>
-          <button type="button" data-sleep-min="20">20 Minuten</button>
           <button type="button" data-sleep-min="30">30 Minuten</button>
           <button type="button" data-sleep-min="45">45 Minuten</button>
           <button type="button" data-sleep-min="60">1 Stunde</button>
           <button type="button" data-sleep="end">
             Ende des Songs <span id="sleep-end-label" class="sleep-end-label"></span>
+          </button>
+          <button type="button" data-sleep="queue">
+            Ende der Warteschlange <span id="sleep-queue-label" class="sleep-end-label"></span>
           </button>
           <div class="sleep-custom-row">
             <input
@@ -623,12 +624,12 @@
         </label>
 
         <label class="settings-row" for="setting-show-tooltips">
-        <span class="settings-label-wrap">
-          <span class="settings-label">Tooltips anzeigen</span>
-          <span class="settings-hint">Hinweise beim Hover (PC)</span>
-        </span>
-        <input id="setting-show-tooltips" class="settings-toggle" type="checkbox" checked>
-      </label>
+          <div class="settings-row-text">
+            <span class="settings-label">Tooltips anzeigen</span>
+            <span class="settings-hint">Hinweise beim Hover (PC)</span>
+          </div>
+          <input id="setting-show-tooltips" class="settings-toggle" type="checkbox" checked>
+        </label>
       
       </div>
 

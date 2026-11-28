@@ -47,35 +47,384 @@
           "xLoops": false
         }
       ]
+    },
+
+    {
+      "id": "pirates_of_the_caribbean",
+      "kind": "movie",
+      "label": "Film Franchise",
+      "title": "Pirates of the Caribbean",
+      "short": "Pirates of the Caribbean",
+      "cover": "Assets/Movies/PiratesOfTheCaribbean/AlbumCovers/POTC Curse of the Black Pearl.jpg",
+      "year": 2010,
+      "composer": "Hans Zimmer, Klaus Badelt",
+      "tracks": [
+        {
+          "id": "potc_hes_a_pirate",
+          "title": "He's a Pirate",
+          "album": "Pirates of the Caribbean: The Curse of the Black Pearl",
+          "short": "The Curse of the Black Pearl",
+          "fullscreenName": "Pirates of the Caribbean: The Curse of the Black Pearl",
+          "cover": "Assets/Movies/PiratesOfTheCaribbean/AlbumCovers/POTC Curse of the Black Pearl.jpg",
+          "file": "Assets/Movies/PiratesOfTheCaribbean/Tracks/He's a Pirate.opus",
+          "fileIos": "Assets/Movies/PiratesOfTheCaribbean/Tracks/He's a Pirate.m4a",
+          "duration": 90.432,
+          "xLoops": false
+        },
+        {
+          "id": "potc_jack_sparrow",
+          "title": "Jack Sparrow",
+          "album": "Pirates of the Caribbean: Dead Man's Chest",
+          "short": "Dead Man's Chest",
+          "fullscreenName": "Pirates of the Caribbean: Dead Man's Chest",
+          "cover": "Assets/Movies/PiratesOfTheCaribbean/AlbumCovers/POTC Dead Mans Chest.jfif",
+          "file": "Assets/Movies/PiratesOfTheCaribbean/Tracks/Jack Sparrow.opus",
+          "fileIos": "Assets/Movies/PiratesOfTheCaribbean/Tracks/Jack Sparrow.m4a",
+          "duration": 365.44,
+          "xLoops": false
+        },
+        {
+          "id": "potc_one_day",
+          "title": "One Day",
+          "album": "Pirates of the Caribbean: At World's End",
+          "short": "At World's End",
+          "fullscreenName": "Pirates of the Caribbean: At World's End",
+          "cover": "Assets/Movies/PiratesOfTheCaribbean/AlbumCovers/POTC At Worlds End.jfif",
+          "file": "Assets/Movies/PiratesOfTheCaribbean/Tracks/One Day.opus",
+          "fileIos": "Assets/Movies/PiratesOfTheCaribbean/Tracks/One Day.m4a",
+          "duration": 241.579,
+          "xLoops": false
+        },
+        {
+          "id": "potc_up_is_down",
+          "title": "Up Is Down",
+          "album": "Pirates of the Caribbean: At World's End",
+          "short": "At World's End",
+          "fullscreenName": "Pirates of the Caribbean: At World's End",
+          "cover": "Assets/Movies/PiratesOfTheCaribbean/AlbumCovers/POTC At Worlds End.jfif",
+          "file": "Assets/Movies/PiratesOfTheCaribbean/Tracks/Up Is Down.opus",
+          "fileIos": "Assets/Movies/PiratesOfTheCaribbean/Tracks/Up Is Down.m4a",
+          "duration": 162.219,
+          "xLoops": false
+        },
+        {
+          "id": "potc_pirates_of_the_caribbean_medley",
+          "title": "Pirates Of The Caribbean Medley (Live)",
+          "album": "Hans Zimmer – Live In Prague",
+          "short": "Hans Zimmer – Live In Prague",
+          "fullscreenName": "Hans Zimmer – Live In Prague",
+          "cover": "Assets/Movies/PiratesOfTheCaribbean/AlbumCovers/Live in Prague.jfif",
+          "file": "Assets/Movies/PiratesOfTheCaribbean/Tracks/Pirates Of The Caribbean Medley (Live).opus",
+          "fileIos": "Assets/Movies/PiratesOfTheCaribbean/Tracks/Pirates Of The Caribbean Medley (Live).m4a",
+          "duration": 717.376,
+          "xLoops": false
+        }
+      ]
     }
   ],
   
   
   "shows": [
+{
+  "id": "stranger_things",
+  "kind": "show",
+  "label": "Serie",
+  "title": "Stranger Things",
+  "short": "Stranger Things",
+  "cover": "Assets/Shows/StrangerThings/AlbumCovers/ST Main.webp",
+  "year": 2016,
+  "composer": "Kyle Dixon, Michael Stein, Rob Simonsen",
+  "tracks": [
     {
-      "id": "stranger_things",
-      "kind": "show",
-      "label": "Serie",
+      "id": "st_stranger_things",
       "title": "Stranger Things",
+      "album": "Stranger Things",
       "short": "Stranger Things",
-      "cover": "Assets/Movies/StrangerThings/AlbumCovers/ST Main.png",
-      "year": 2016,
-      "composer": "Kyle Dixon, Michael Stein, Rob Simonsen, Totem",
-      "tracks": [
-        {
-          "id": "st_stranger_things",
-          "title": "Stranger Things",
-          "album": "Stranger Things",
-          "short": "Stranger Things",
-          "fullscreenName": "Stranger Things",
-          "cover": "Assets/Movies/StrangerThings/AlbumCovers/ST Season1.jpg",
-          "file": "Assets/Movies/StrangerThings/Tracks/Stranger Things.opus",
-          "fileIos": "Assets/Movies/StrangerThings/Tracks/Stranger Things.m4a",
-          "duration": 0,
-          "xLoops": false
-        }
-      ]
+      "fullscreenName": "Stranger Things",
+      "cover": "Assets/Shows/StrangerThings/AlbumCovers/ST Season1.jpg",
+      "file": "Assets/Shows/StrangerThings/Tracks/Stranger Things.opus",
+      "fileIos": "Assets/Shows/StrangerThings/Tracks/Stranger Things.m4a",
+      "duration": 67.52,
+      "xLoops": false
+    },
+    {
+      "id": "st_kids",
+      "title": "Kids",
+      "album": "Stranger Things",
+      "short": "Stranger Things",
+      "fullscreenName": "Stranger Things",
+      "cover": "Assets/Shows/StrangerThings/AlbumCovers/ST Season1.jpg",
+      "file": "Assets/Shows/StrangerThings/Tracks/Kids.opus",
+      "fileIos": "Assets/Shows/StrangerThings/Tracks/Kids.m4a",
+      "duration": 158.016,
+      "xLoops": false
+    },
+    {
+      "id": "st_kids_two",
+      "title": "Kids Two",
+      "album": "Stranger Things",
+      "short": "Stranger Things",
+      "fullscreenName": "Stranger Things",
+      "cover": "Assets/Shows/StrangerThings/AlbumCovers/ST Season1.jpg",
+      "file": "Assets/Shows/StrangerThings/Tracks/Kids Two.opus",
+      "fileIos": "Assets/Shows/StrangerThings/Tracks/Kids Two.m4a",
+      "duration": 176,
+      "xLoops": false
+    },
+    {
+      "id": "st_coffee_contemplation",
+      "title": "Coffee & Contemplation",
+      "album": "Stranger Things",
+      "short": "Stranger Things",
+      "fullscreenName": "Stranger Things",
+      "cover": "Assets/Shows/StrangerThings/AlbumCovers/ST Season1.jpg",
+      "file": "Assets/Shows/StrangerThings/Tracks/Coffee & Contemplation.opus",
+      "fileIos": "Assets/Shows/StrangerThings/Tracks/Coffee & Contemplation.m4a",
+      "duration": 72,
+      "xLoops": false
+    },
+    {
+      "id": "st_starts_to_rain",
+      "title": "Starts to Rain",
+      "album": "Stranger Things",
+      "short": "Stranger Things",
+      "fullscreenName": "Stranger Things",
+      "cover": "Assets/Shows/StrangerThings/AlbumCovers/ST Season1.jpg",
+      "file": "Assets/Shows/StrangerThings/Tracks/Starts to Rain.opus",
+      "fileIos": "Assets/Shows/StrangerThings/Tracks/Starts to Rain.m4a",
+      "duration": 93.483,
+      "xLoops": false
+    },
+    {
+      "id": "st_this_isnt_you",
+      "title": "This Isn't You",
+      "album": "Stranger Things",
+      "short": "Stranger Things",
+      "fullscreenName": "Stranger Things",
+      "cover": "Assets/Shows/StrangerThings/AlbumCovers/ST Season1.jpg",
+      "file": "Assets/Shows/StrangerThings/Tracks/This isn't You.opus",
+      "fileIos": "Assets/Shows/StrangerThings/Tracks/This isn't You.m4a",
+      "duration": 143.893,
+      "xLoops": false
+    },
+    {
+      "id": "st_eulogy",
+      "title": "Eulogy",
+      "album": "Stranger Things 2",
+      "short": "Stranger Things 2",
+      "fullscreenName": "Stranger Things 2",
+      "cover": "Assets/Shows/StrangerThings/AlbumCovers/ST Season2.webp",
+      "file": "Assets/Shows/StrangerThings/Tracks/Eulogy.opus",
+      "fileIos": "Assets/Shows/StrangerThings/Tracks/Eulogy.m4a",
+      "duration": 213.12,
+      "xLoops": false
+    },
+    {
+      "id": "st_soldiers",
+      "title": "Soldiers",
+      "album": "Stranger Things 2",
+      "short": "Stranger Things 2",
+      "fullscreenName": "Stranger Things 2",
+      "cover": "Assets/Shows/StrangerThings/AlbumCovers/ST Season2.webp",
+      "file": "Assets/Shows/StrangerThings/Tracks/Soldiers.opus",
+      "fileIos": "Assets/Shows/StrangerThings/Tracks/Soldiers.m4a",
+      "duration": 126.101,
+      "xLoops": false
+    },
+    {
+      "id": "st_eight_fifteen",
+      "title": "Eight Fifteen",
+      "album": "Stranger Things 2",
+      "short": "Stranger Things 2",
+      "fullscreenName": "Stranger Things 2",
+      "cover": "Assets/Shows/StrangerThings/AlbumCovers/ST Season2.webp",
+      "file": "Assets/Shows/StrangerThings/Tracks/Eight Fifteen.opus",
+      "fileIos": "Assets/Shows/StrangerThings/Tracks/Eight Fifteen.m4a",
+      "duration": 80.128,
+      "xLoops": false
+    },
+    {
+      "id": "st_teens",
+      "title": "Teens",
+      "album": "Stranger Things 4",
+      "short": "Stranger Things 4",
+      "fullscreenName": "Stranger Things 4",
+      "cover": "Assets/Shows/StrangerThings/AlbumCovers/ST Season4.jpg",
+      "file": "Assets/Shows/StrangerThings/Tracks/Teens.opus",
+      "fileIos": "Assets/Shows/StrangerThings/Tracks/Teens.m4a",
+      "duration": 126.165,
+      "xLoops": false
+    },
+    {
+      "id": "st_i_wouldnt_remember_me_either",
+      "title": "I wouldn't remember me either.",
+      "album": "Stranger Things 4",
+      "short": "Stranger Things 4",
+      "fullscreenName": "Stranger Things 4",
+      "cover": "Assets/Shows/StrangerThings/AlbumCovers/ST Season4.jpg",
+      "file": "Assets/Shows/StrangerThings/Tracks/I wouldn’t remember me either..opus",
+      "fileIos": "Assets/Shows/StrangerThings/Tracks/I wouldn’t remember me either..m4a",
+      "duration": 109.888,
+      "xLoops": false
+    },
+    {
+      "id": "st_elevens_theme",
+      "title": "Eleven's Theme",
+      "album": "Stranger Things: The Orchestral Cues",
+      "short": "Stranger Things: The Orchestral Cues",
+      "fullscreenName": "Stranger Things: The Orchestral Cues",
+      "cover": "Assets/Shows/StrangerThings/AlbumCovers/ST Season4.jpg",
+      "file": "Assets/Shows/StrangerThings/Tracks/Eleven's Theme (Orchestral).opus",
+      "fileIos": "Assets/Shows/StrangerThings/Tracks/Eleven's Theme (Orchestral).m4a",
+      "duration": 175.04,
+      "xLoops": false
+    },
+    {
+      "id": "st_letter_to_willy",
+      "title": "Letter to Willy",
+      "album": "Stranger Things 4",
+      "short": "Stranger Things 4",
+      "fullscreenName": "Stranger Things 4",
+      "cover": "Assets/Shows/StrangerThings/AlbumCovers/ST Season4.jpg",
+      "file": "Assets/Shows/StrangerThings/Tracks/Letter To Willy.opus",
+      "fileIos": "Assets/Shows/StrangerThings/Tracks/Letter to Willy.m4a",
+      "duration": 227.349,
+      "xLoops": false
+    },
+    {
+      "id": "st_hiiiiiiiii",
+      "title": "Hiiiiiiiii",
+      "album": "Stranger Things 4",
+      "short": "Stranger Things 4",
+      "fullscreenName": "Stranger Things 4",
+      "cover": "Assets/Shows/StrangerThings/AlbumCovers/ST Season4.jpg",
+      "file": "Assets/Shows/StrangerThings/Tracks/Hiiiiiiiii.opus",
+      "fileIos": "Assets/Shows/StrangerThings/Tracks/Hiiiiiiiii.m4a",
+      "duration": 158.357,
+      "xLoops": false
+    },
+    {
+      "id": "st_max_and_vecna",
+      "title": "The Max and Vecna Scene",
+      "album": "Stranger Things 4",
+      "short": "Stranger Things 4",
+      "fullscreenName": "Stranger Things 4",
+      "cover": "Assets/Shows/StrangerThings/AlbumCovers/MaxVecna.jpg",
+      "file": "Assets/Shows/StrangerThings/Tracks/The Max and Vecna Scene _ STRANGER THINGS 4 OST.opus",
+      "fileIos": "Assets/Shows/StrangerThings/Tracks/The Max and Vecna Scene.m4a",
+      "duration": 174.869,
+      "xLoops": false
+    },
+    {
+      "id": "st_running_up_that_hill",
+      "title": "Running Up That Hill (Soft Version)",
+      "album": "Stranger Things 4",
+      "short": "Stranger Things 4",
+      "fullscreenName": "Stranger Things 4",
+      "cover": "Assets/Shows/StrangerThings/AlbumCovers/Dear Billy Final Shot.jpg",
+      "file": "Assets/Shows/StrangerThings/Tracks/Kate Bush - Running Up That Hill (Soft Version).opus",
+      "fileIos": "Assets/Shows/StrangerThings/Tracks/Kate Bush - Running Up That Hill (Soft Version).m4a",
+      "duration": 177.173,
+      "xLoops": false
+    },
+    {
+      "id": "st_sisters",
+      "title": "Sisters",
+      "album": "Stranger Things 5",
+      "short": "Stranger Things 5",
+      "fullscreenName": "Stranger Things 5",
+      "cover": "Assets/Shows/StrangerThings/AlbumCovers/ST Season5.jfif",
+      "file": "Assets/Shows/StrangerThings/Tracks/Sisters.opus",
+      "fileIos": "Assets/Shows/StrangerThings/Tracks/Sisters.m4a",
+      "duration": 73.771,
+      "xLoops": false
+    },
+    {
+      "id": "st_another_crawl",
+      "title": "Another Crawl",
+      "album": "Stranger Things 5",
+      "short": "Stranger Things 5",
+      "fullscreenName": "Stranger Things 5",
+      "cover": "Assets/Shows/StrangerThings/AlbumCovers/ST Season5.jfif",
+      "file": "Assets/Shows/StrangerThings/Tracks/Another Crawl.opus",
+      "fileIos": "Assets/Shows/StrangerThings/Tracks/Another Crawl.m4a",
+      "duration": 158.656,
+      "xLoops": false
+    },
+    {
+      "id": "st_max_holly_camazotz",
+      "title": "Max and Holly Escape from Camazotz (Best Part)",
+      "album": "Stranger Things 5",
+      "short": "Stranger Things 5",
+      "fullscreenName": "Stranger Things 5",
+      "cover": "Assets/Shows/StrangerThings/AlbumCovers/CamazotzMax.png",
+      "file": "Assets/Shows/StrangerThings/Tracks/Max and Holly Escape from Camazotz (Best Part).opus",
+      "fileIos": "Assets/Shows/StrangerThings/Tracks/Max and Holly Escape from Camazotz (Best Part).m4a",
+      "duration": 50.645,
+      "xLoops": false
+    },
+    {
+      "id": "st_the_first_i_love_you",
+      "title": "The First I Love You",
+      "album": "Stranger Things 3",
+      "short": "Stranger Things 3",
+      "fullscreenName": "Stranger Things 3",
+      "cover": "Assets/Shows/StrangerThings/AlbumCovers/ST Season3.jpg",
+      "file": "Assets/Shows/StrangerThings/Tracks/The FIrst I love You.opus",
+      "fileIos": "Assets/Shows/StrangerThings/Tracks/The FIrst I love You.m4a",
+      "duration": 146.176,
+      "xLoops": false
+    },
+    {
+      "id": "st_a_kiss",
+      "title": "A Kiss",
+      "album": "Stranger Things",
+      "short": "Stranger Things",
+      "fullscreenName": "Stranger Things",
+      "cover": "Assets/Shows/StrangerThings/AlbumCovers/ST Season1.jpg",
+      "file": "Assets/Shows/StrangerThings/Tracks/A Kiss.opus",
+      "fileIos": "Assets/Shows/StrangerThings/Tracks/A Kiss.m4a",
+      "duration": 85.035,
+      "xLoops": false
+    },
+    {
+      "id": "st_siege_dimension_x",
+      "title": "Siege in Dimension X",
+      "album": "Stranger Things 5",
+      "short": "Stranger Things 5",
+      "fullscreenName": "Stranger Things 5",
+      "cover": "Assets/Shows/StrangerThings/AlbumCovers/ST Season5.jfif",
+      "file": "Assets/Shows/StrangerThings/Tracks/Siege in Dimension X.opus",
+      "fileIos": "Assets/Shows/StrangerThings/Tracks/Siege in Dimension X.m4a",
+      "duration": 72.043,
+      "xLoops": false
+    },
+    {
+      "id": "st_the_return",
+      "title": "The Return (Best Part)",
+      "album": "Stranger Things 2",
+      "short": "Stranger Things 2",
+      "fullscreenName": "Stranger Things 2",
+      "cover": "Assets/Shows/StrangerThings/AlbumCovers/ST Season2.webp",
+      "file": "Assets/Shows/StrangerThings/Tracks/The Return (Best Part).opus",
+      "fileIos": "Assets/Shows/StrangerThings/Tracks/The Return (Best Part).m4a",
+      "duration": 132.757,
+      "xLoops": false
+    },
+    {
+      "id": "st_shell_kill_you",
+      "title": "She'll Kill You",
+      "album": "Stranger Things",
+      "short": "Stranger Things",
+      "fullscreenName": "Stranger Things",
+      "cover": "Assets/Shows/StrangerThings/AlbumCovers/ST Season1.jpg",
+      "file": "Assets/Shows/StrangerThings/Tracks/She'll Kill You.opus",
+      "fileIos": "Assets/Shows/StrangerThings/Tracks/She'll Kill You.m4a",
+      "duration": 125.739,
+      "xLoops": false
     }
+  ]
+}
   ],
 
 
