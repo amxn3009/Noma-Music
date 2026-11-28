@@ -11,11 +11,15 @@ const supabase =
     : null;
 
 /** Bump this every time you deploy so Settings shows you’re on the build you think. */
-const APP_VERSION = '26.11.26, fixed bugs (still need to fix credits opus)';
+const APP_VERSION = '28.11.26, Added Other Tab and some Contents (BIG update!)';
 
 let LIBRARY = [];
+/** Movies / shows / standalone songs (merged into LIBRARY with .kind). */
+let OTHER_RAW = { movies: [], shows: [], songs: [] };
+let otherViewTab = "movies"; // "movies" | "shows" | "songs"
+let otherLocalQuery = "";
 
-const DEV_DURATION_TOOL = false; // true only when scanning
+const DEV_DURATION_TOOL = true; // true only when scanning
 
 const state = {
   currentGame: null,
@@ -76,7 +80,7 @@ let userLib = structuredClone
   : JSON.parse(JSON.stringify(DEFAULT_LIBRARY));
 
 const libPrefs = {
-  filter: "playlists", // playlists | games | all
+  filter: "playlists", // playlists | games | media | all
   sort: "recent", // recent | added | az
   dir: "desc",
   view: "grid", // grid | list
@@ -1439,6 +1443,7 @@ const FRANCHISE_META = {
 
 let gamesViewMode = "console"; // "console" | "franchise"
 let gamesNavLocked = false;
+let otherNavLocked = false;
 let libNavLocked = false;
 const albumViewMemory = new Map(); // gameId -> { scrollTop, query }
 let searchReturn = null; // { type: "games"|"game"|"playlists"|"category", ... }
@@ -1460,7 +1465,10 @@ function clearGameNavStack() {
 
 const gsPrefs = {
   hideGames: false,
-  filter: "all", // all | game | franchise | console | composer
+  hideMovies: false,
+  hideShows: false,
+  hideSongs: false,
+  filter: "all", // all | game | movie | show | song | franchise | console | composer
   sort: "relevance", // relevance | az | length | year
   dir: "desc", // desc default
 };
@@ -1469,6 +1477,7 @@ const gsPrefs = {
 const listScrollMemory = {
   games: 0,
   library: 0,
+  other: 0,
   category: Object.create(null), // `${mode}:${catKey}` → scrollTop
 };
 
@@ -1486,6 +1495,9 @@ function saveListScroll(kind, key) {
   } else if (kind === "library") {
     const el = getLibBrowseEl();
     if (el) listScrollMemory.library = el.scrollTop || 0;
+  } else if (kind === "other") {
+    const el = $("#other-browse");
+    if (el) listScrollMemory.other = el.scrollTop || 0;
   } else if (kind === "category" && key) {
     const el = getGamesBrowseEl();
     if (el) listScrollMemory.category[key] = el.scrollTop || 0;
@@ -1501,6 +1513,9 @@ function restoreListScroll(kind, key) {
       } else if (kind === "library") {
         const el = getLibBrowseEl();
         if (el) el.scrollTop = listScrollMemory.library || 0;
+      } else if (kind === "other") {
+        const el = $("#other-browse");
+        if (el) el.scrollTop = listScrollMemory.other || 0;
       } else if (kind === "category" && key) {
         const el = getGamesBrowseEl();
         if (el) el.scrollTop = listScrollMemory.category[key] || 0;
@@ -2140,15 +2155,42 @@ function resetPlayerToIdle() {
   clearMediaSessionHard();
 }
 
+function trackCoverUrl(game, track) {
+  return (track && track.cover) || (game && game.cover) || PLACEHOLDER;
+}
+/** Short line (queue compact, cards). Track album/short → game short/title */
+function trackAlbumLabel(game, track) {
+  return (
+    (track && (track.short || track.albumShort || track.album || track.albumTitle)) ||
+    (game && (game.short || game.title)) ||
+    ""
+  );
+}
+/** Full / FS line (bottom player, FS stage, FS queue). Track fs/album → game fullscreenName/title */
+function trackAlbumLabelFs(game, track) {
+  return (
+    (track && (track.fullscreenName || track.album || track.albumTitle)) ||
+    (game && (game.fullscreenName || game.title || game.short)) ||
+    ""
+  );
+}
+
 /** Best playable URL for this track on this device */
 function getTrackUrl(track) {
   if (!track) return "";
-  if (isIOS() && track.fileIos) return track.fileIos;
+  // Accept common typo fileiIos / fileIOS
+  const iosFile = track.fileIos || track.fileiIos || track.fileIOS || "";
+  if (isIOS() && iosFile) return iosFile;
   const isSafari =
     /^((?!chrome|android).)*safari/i.test(navigator.userAgent) ||
     (/apple/i.test(navigator.vendor || "") &&
       !/crios|fxios/i.test(navigator.userAgent));
-  if (isSafari && track.fileIos) return track.fileIos;
+  if (isSafari && iosFile) return iosFile;
+  // Prefer m4a companion when primary is opus (desktop demux often fails on bad opus)
+  const primary = track.file || track.url || track.src || "";
+  if (/\.opus($|\?)/i.test(primary) && iosFile && /\.m4a($|\?)/i.test(iosFile)) {
+    return iosFile;
+  }
   return track.file;
 }
 
@@ -2879,11 +2921,17 @@ async function playMediaUrl(url, track, offsetSec = 0) {
 
   function toAbs(u) {
     try {
-      // Encode path segments so spaces / unicode in filenames work
       const base = new URL(u, location.href);
       base.pathname = base.pathname
         .split("/")
-        .map((seg) => encodeURIComponent(decodeURIComponent(seg)))
+        .map((seg) => {
+          if (!seg) return seg;
+          try {
+            return encodeURIComponent(decodeURIComponent(seg));
+          } catch {
+            return encodeURIComponent(seg);
+          }
+        })
         .join("/");
       return base.href;
     } catch {
@@ -3976,10 +4024,13 @@ function toggleFullscreen() {
 
     const nowTitle =
       track?.title || $("#now-title")?.textContent?.trim() || "Nichts läuft";
-    const nowGame = game
-      ? gameNameForFullscreen(game)
+    const nowGame = track
+      ? trackAlbumLabelFs(game, track)
       : $("#now-game")?.textContent?.trim() || "Keinen Song ausgewählt";
-    const nowCover = $("#now-cover")?.getAttribute("src") || PLACEHOLDER;
+    const nowCover =
+      (track && trackCoverUrl(game, track)) ||
+      $("#now-cover")?.getAttribute("src") ||
+      PLACEHOLDER;
 
     const fsTitle = $("#fs-title");
     const fsGame = $("#fs-game");
@@ -4465,10 +4516,23 @@ async function init() {
     console.error("[Noma] Failed to load games.json:", err);
     LIBRARY = [];
   }
+  try {
+    const oRes = await fetch(`/Assets/other.json?t=${Date.now()}`, {
+      cache: "no-cache",
+    });
+    if (oRes.ok) {
+      OTHER_RAW = await oRes.json();
+      mergeOtherIntoLibrary();
+    }
+  } catch (e) {
+    console.warn("[Noma] other.json", e);
+  }
   renderGames();
   bindGamesViewToggle();
   bindGlobalSearchUI();
   bindGamesLocalSearch();
+  bindOtherLocalSearch();
+  bindOtherViewToggle();
   bindTabs();
   bindPlayerChrome();
   bindMediaSession();
@@ -4635,24 +4699,41 @@ async function init() {
 
 function gameCardHtml(g) {
   const n = g.tracks?.length || 0;
+  const standalone = isStandaloneSong(g);
+  const track0 = standalone ? g.tracks[0] : null;
+  const durSec = track0 ? Number(track0.duration) : NaN;
+  const durLabel =
+    standalone && Number.isFinite(durSec) && durSec > 0
+      ? formatTime(durSec)
+      : standalone
+        ? "—"
+        : `${n} Titel`;
+  const subLabel = standalone
+    ? g.album || g.short || g.fullscreenName || ""
+    : g.composer && g.composer !== "undefined"
+      ? g.composer
+      : "";
+  const title = standalone
+    ? g.title || track0?.title || g.short || g.id
+    : g.short || g.title || "";
+
   return `
-    <article class="game-card" data-id="${escapeHtml(g.id)}">
+    <article class="game-card${standalone ? " is-standalone-song" : ""}" data-id="${escapeHtml(g.id)}"${standalone ? ' data-standalone="1"' : ""}>
       <div class="game-card-art">
-        <img src="${escapeHtml(g.cover)}" alt="${escapeHtml(g.title)}" loading="lazy" draggable="false">
+        <img src="${escapeHtml(g.cover || PLACEHOLDER)}" alt="${escapeHtml(title)}" loading="lazy" draggable="false">
         <span class="game-card-eq" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
         <div class="card-hover-actions">
           <button type="button" class="card-hover-menu" data-menu-game="${escapeHtml(g.id)}" title="Mehr" aria-label="Mehr">⋮</button>
-          <button type="button" class="card-hover-play" data-play-game="${escapeHtml(g.id)}" title="Alles abspielen" aria-label="Alles abspielen">
+          <button type="button" class="card-hover-play${standalone ? " is-icon-only" : ""}" data-play-game="${escapeHtml(g.id)}" title="${standalone ? "Abspielen" : "Alles abspielen"}" aria-label="${standalone ? "Abspielen" : "Alles abspielen"}">
             <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
           </button>
         </div>
       </div>
       <div class="card-body">
-        <h3>${escapeHtml(g.short || g.title)}</h3>
-        <p class="game-card-meta">${n} Titel${g.composer ? ` · ${escapeHtml(g.composer)}` : ""}</p>
+        <h3>${escapeHtml(title)}</h3>
+        <p class="game-card-meta">${escapeHtml(subLabel)}${subLabel && standalone ? " · " : ""}${standalone ? escapeHtml(durLabel) : escapeHtml(durLabel)}${!standalone && subLabel ? ` · ${escapeHtml(subLabel)}` : ""}</p>
       </div>
-    </article>
-  `;
+    </article>`;
 }
 
 function groupGamesBy(mode) {
@@ -4661,6 +4742,7 @@ function groupGamesBy(mode) {
   const buckets = new Map();
 
   for (const g of LIBRARY) {
+    if (albumKind(g) !== "game") continue;
     const key = (g[field] || "").toLowerCase();
     if (!key || !metaMap[key]) continue; // skip unknown / missing
     if (!buckets.has(key)) buckets.set(key, []);
@@ -4675,6 +4757,66 @@ function groupGamesBy(mode) {
     rows.push({ key, meta: metaMap[key], games });
   }
   return rows;
+}
+
+function albumKind(g) {
+  return (g?.kind || "game").toLowerCase();
+}
+
+function libraryGames() {
+  return LIBRARY.filter((g) => albumKind(g) === "game");
+}
+function libraryMovies() {
+  return LIBRARY.filter((g) => albumKind(g) === "movie");
+}
+function libraryShows() {
+  return LIBRARY.filter((g) => albumKind(g) === "show");
+}
+function librarySongs() {
+  return LIBRARY.filter((g) => albumKind(g) === "song");
+}
+
+function normalizeOtherEntry(g, kind) {
+  const out = {
+    ...g,
+    kind,
+    console: g.console || kind,
+    franchise: g.franchise || kind,
+  };
+  let tracks = out.tracks;
+  if (!tracks && out.track) {
+    tracks = Array.isArray(out.track) ? out.track : [out.track];
+  }
+  tracks = (tracks || []).map((t, i) => ({
+    ...t,
+    id: t.id || `${out.id}_t${i}`,
+    title: t.title || out.title || out.id,
+    cover: t.cover || out.cover,
+    album: t.album || out.album || out.short || out.title,
+    short: t.short || out.short,
+    fullscreenName:
+      t.fullscreenName || out.fullscreenName || out.album || out.short,
+  }));
+  out.tracks = tracks;
+  delete out.track;
+  return out;
+}
+
+/** Single-track "song" entries play on click; multi-track = album. */
+function isStandaloneSong(g) {
+  return albumKind(g) === "song" && (g.tracks?.length || 0) === 1;
+}
+
+function mergeOtherIntoLibrary() {
+  const pack = (arr, kind) =>
+    (arr || []).map((g) => normalizeOtherEntry(g, kind));
+  const extras = [
+    ...pack(OTHER_RAW.movies, "movie"),
+    ...pack(OTHER_RAW.shows, "show"),
+    ...pack(OTHER_RAW.songs, "song"),
+  ];
+  // Drop previous other entries, keep pure games, re-append
+  LIBRARY = LIBRARY.filter((g) => albumKind(g) === "game").concat(extras);
 }
 
 function animateGamesRowsEnter(browse) {
@@ -4741,6 +4883,20 @@ function bindGameCardInteractions(root) {
         e.stopPropagation();
         return;
       }
+      const game = LIBRARY.find((x) => x.id === card.dataset.id);
+      if (!game) return;
+      if (isStandaloneSong(game)) {
+        const tr = game.tracks[0];
+        unlockMediaElement().catch(() => {});
+        state.queue = [{ gameId: game.id, track: tr, insert: null }];
+        state.queueIndex = 0;
+        unshuffledQueue = cloneQueue(state.queue);
+        state.playingPlaylistId = null;
+        playCurrent();
+        renderQueue();
+        updatePlayerUI();
+        return;
+      }
       openGame(card.dataset.id);
     });
 
@@ -4749,7 +4905,15 @@ function bindGameCardInteractions(root) {
       e.stopPropagation();
       const game = LIBRARY.find((g) => g.id === card.dataset.id);
       if (!game) return;
-      showContextMenu(e.clientX, e.clientY, { game, album: true });
+      if (isStandaloneSong(game)) {
+        showContextMenu(e.clientX, e.clientY, {
+          game,
+          track: game.tracks[0],
+          fromQueue: false,
+        });
+      } else {
+        showContextMenu(e.clientX, e.clientY, { game, album: true });
+      }
     });
 
     let lpTimer = null;
@@ -4769,7 +4933,15 @@ function bindGameCardInteractions(root) {
           if (!game) return;
           card.dataset.suppressClick = "1";
           if (typeof armClickSuppress === "function") armClickSuppress(600);
-          showContextMenu(x, y, { game, album: true });
+          if (isStandaloneSong(game)) {
+            showContextMenu(x, y, {
+              game,
+              track: game.tracks[0],
+              fromQueue: false,
+            });
+          } else {
+            showContextMenu(x, y, { game, album: true });
+          }
         }, 480);
       },
       { passive: true }
@@ -4823,7 +4995,16 @@ function bindGameCardInteractions(root) {
         const game = LIBRARY.find((x) => x.id === card.dataset.id);
         if (!game) return;
         const r = menuBtn.getBoundingClientRect();
-        showContextMenu(r.left, r.bottom + 4, { game, album: true }, menuBtn);
+        if (isStandaloneSong(game)) {
+          showContextMenu(
+            r.left,
+            r.bottom + 4,
+            { game, track: game.tracks[0], fromQueue: false },
+            menuBtn
+          );
+        } else {
+          showContextMenu(r.left, r.bottom + 4, { game, album: true }, menuBtn);
+        }
       },
       true
     );
@@ -4930,6 +5111,96 @@ browse.querySelectorAll(".games-row-scroll").forEach((el) => {
   syncGamesViewToggle();
 }
 
+function otherListForTab() {
+  if (otherViewTab === "shows") return libraryShows();
+  if (otherViewTab === "songs") return librarySongs();
+  return libraryMovies();
+}
+
+function renderOther(opts = {}) {
+  const browse = $("#other-browse");
+  if (!browse) return;
+  const q = norm(otherLocalQuery);
+  let items = otherListForTab();
+  if (q) {
+    items = items.filter(
+      (g) =>
+        norm(g.title).includes(q) ||
+        norm(g.short).includes(q) ||
+        norm(g.composer).includes(q)
+    );
+  }
+  if (!items.length) {
+    browse.innerHTML = `<p class="muted games-filter-empty">Keine Treffer.</p>`;
+    return;
+  }
+  browse.innerHTML = `
+    <section class="games-row" data-cat="${escapeHtml(otherViewTab)}">
+      <div class="games-row-scroll">
+        <div class="games-row-track">
+          ${items.map(gameCardHtml).join("")}
+        </div>
+      </div>
+    </section>`;
+  bindGameCardInteractions(browse);
+  bindPressMinHold(browse);
+  browse.querySelectorAll(".games-row-scroll").forEach((el) => {
+    const needsX = el.scrollWidth > el.clientWidth + 2;
+    el.classList.toggle("needs-x-scroll", needsX);
+    if (needsX) bindScrollFadeX?.(el);
+  });
+  if (opts.animate) {
+    animateGamesRowsEnter(browse);
+  }
+  markPlayingGameCards();
+}
+
+function bindOtherViewToggle() {
+  document.querySelectorAll("[data-other-view]").forEach((btn) => {
+    if (btn.dataset.otherBound === "1") return;
+    btn.dataset.otherBound = "1";
+    btn.addEventListener("click", () => {
+      const next = btn.dataset.otherView || "movies";
+      if (next === otherViewTab) return;
+      if (otherNavLocked) return;
+
+      otherNavLocked = true;
+      setTimeout(() => {
+        otherNavLocked = false;
+      }, 480);
+
+      otherViewTab = next;
+      document.querySelectorAll("[data-other-view]").forEach((b) => {
+        b.classList.toggle("active", b.dataset.otherView === otherViewTab);
+      });
+
+      const browse = $("#other-browse");
+      fadeOutGamesBrowse(browse, () => {
+        renderOther({ animate: true });
+      });
+    });
+  });
+}
+
+function bindOtherLocalSearch() {
+  const input = $("#other-local-search");
+  const clearBtn = $("#other-local-search-clear");
+  if (!input || input.dataset.bound === "1") return;
+  input.dataset.bound = "1";
+  input.addEventListener("input", () => {
+    otherLocalQuery = input.value.trim();
+    clearBtn?.classList.toggle("hidden", !otherLocalQuery);
+    renderOther();
+  });
+  clearBtn?.addEventListener("click", () => {
+    input.value = "";
+    otherLocalQuery = "";
+    clearBtn.classList.add("hidden");
+    renderOther();
+    input.focus();
+  });
+}
+
 function markPlayingGameCards() {
   const item = state.queue[state.queueIndex];
   const gameId = item?.gameId || null;
@@ -5001,11 +5272,24 @@ function sortedLibraryItems() {
       items.push({ kind: "playlist", pl });
     }
   }
-  if (libPrefs.filter === "games" || libPrefs.filter === "all") {
+  if (
+    libPrefs.filter === "games" ||
+    libPrefs.filter === "media" ||
+    libPrefs.filter === "all"
+  ) {
     for (const gid of userLib.libraryAlbums) {
       const g = LIBRARY.find((x) => x.id === gid);
       if (!g) continue;
-      if (q && !(g.title || "").toLowerCase().includes(q) && !(g.short || "").toLowerCase().includes(q))
+      const k = albumKind(g);
+      if (libPrefs.filter === "games" && k !== "game") continue;
+      if (libPrefs.filter === "media" && k !== "movie" && k !== "show") continue;
+      if (libPrefs.filter === "all" && !["game", "movie", "show", "song"].includes(k))
+        continue;
+      if (
+        q &&
+        !(g.title || "").toLowerCase().includes(q) &&
+        !(g.short || "").toLowerCase().includes(q)
+      )
         continue;
       items.push({ kind: "game", game: g });
     }
@@ -5077,7 +5361,7 @@ function renderLibrary({ animate = true } = {}) {
 
     const items = sortedLibraryItems();
     if (!items.length) {
-      browse.innerHTML = `<p class="muted games-filter-empty">Keine Einträge.</p>`;
+      browse.innerHTML = `<p class="muted games-filter-empty">Keine Treffer.</p>`;
       return;
     }
 
@@ -5234,7 +5518,15 @@ function renderLibrary({ animate = true } = {}) {
         e.preventDefault();
         const game = LIBRARY.find((g) => g.id === el.dataset.gameId);
         if (!game) return;
-        showContextMenu(e.clientX, e.clientY, { game, album: true });
+        if (isStandaloneSong(game)) {
+          showContextMenu(e.clientX, e.clientY, {
+            game,
+            track: game.tracks[0],
+            fromQueue: false,
+          });
+        } else {
+          showContextMenu(e.clientX, e.clientY, { game, album: true });
+        }
       });
       // long-press
       let lpTimer = null, lpMoved = false;
@@ -5250,7 +5542,15 @@ function renderLibrary({ animate = true } = {}) {
           if (!game) return;
           el.dataset.suppressClick = "1";
           armClickSuppress?.(600);
-          showContextMenu(x, y, { game, album: true });
+          if (isStandaloneSong(game)) {
+            showContextMenu(x, y, {
+              game,
+              track: game.tracks[0],
+              fromQueue: false,
+            });
+          } else {
+            showContextMenu(x, y, { game, album: true });
+          }
         }, 480);
       }, { passive: true });
       el.addEventListener("pointermove", (e) => {
@@ -5451,6 +5751,14 @@ function openPlaylistDetail(id) {
 
   const items = resolvePlaylistTracks(pl);
 
+  const wasAlreadyOpen =
+    !!gameDetail &&
+    !gameDetail.classList.contains("hidden") &&
+    gameDetail.classList.contains("active");
+  const prevPlId = state.currentPlaylist?.id || null;
+  // playlist→playlist, album→playlist, etc. (same panel)
+  const switchingDetail = wasAlreadyOpen && prevPlId !== id;
+
   state.currentPlaylist = pl;
   state.currentGame = null;
   clearGameNavStack();
@@ -5462,6 +5770,15 @@ function openPlaylistDetail(id) {
   gameDetail.classList.remove("hidden");
   gameDetail.classList.add("active");
   gameDetail.classList.add("is-playlist-detail");
+
+  if (switchingDetail) {
+    gameDetail.classList.remove("game-detail-enter");
+    gameDetail.classList.add("is-album-swapping");
+    gameDetail.style.pointerEvents = "none";
+  } else {
+    gameDetail.classList.remove("is-album-swapping");
+    gameDetail.style.pointerEvents = "";
+  }
 
   // Header
   const coverSrc = playlistCoverSrc(pl);
@@ -5601,10 +5918,10 @@ function openPlaylistDetail(id) {
           <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
         </span>
       </span>
-      <img class="pl-track-cover" src="${escapeHtml(g.cover || PLACEHOLDER)}" alt="" draggable="false">
+      <img class="pl-track-cover" src="${escapeHtml(trackCoverUrl(g, t))}" alt="" draggable="false">
       <div class="track-meta">
         <span class="track-name">${escapeHtml(t.title)}</span>
-        <span class="track-sub">${escapeHtml(gameLabel)}</span>
+        <span class="track-sub">${escapeHtml(((s) => (s && s !== "undefined" && s !== t.title ? s : ""))(t.album || t.albumTitle || trackAlbumLabelFs(g, t) || gameLabel || ""))}</span>
       </div>
       <span class="track-duration" data-track-id="${escapeHtml(t.id)}">${dur}</span>
       <button type="button" class="track-fav-btn" data-fav-track="${escapeHtml(t.id)}" data-game-id="${escapeHtml(g.id)}" aria-label="Zur Playlist">
@@ -5844,6 +6161,18 @@ function openPlaylistDetail(id) {
   bindAllScrollFades?.();
   const currentId = getCurrentTrackId();
   if (currentId) markPlayingTrack(currentId);
+
+    // Playlist / detail → detail: fade content in without uncovering the list
+  if (switchingDetail && gameDetail) {
+    gameDetail.style.pointerEvents = "";
+    gameDetail.classList.remove("game-detail-enter");
+    void gameDetail.offsetWidth;
+    gameDetail.classList.remove("is-album-swapping");
+    gameDetail.classList.add("game-detail-enter");
+    const stop = () => gameDetail.classList.remove("game-detail-enter");
+    gameDetail.addEventListener("animationend", stop, { once: true });
+    setTimeout(stop, 420);
+  }
 }
 
 function refreshOpenPlaylistDetail({ flashTrackId = null, flashType = null } = {}) {
@@ -6829,7 +7158,7 @@ function openPlaylistEditMetaModal(pl) {
   const current = pl.coverMode || "auto";
   modes.innerHTML = [
     { id: "auto", label: "Mosaik / Auto" },
-    { id: "game", label: "Spiel-Album…" },
+    { id: "game", label: "Bestehende Albumcover…" },
     { id: "preset", label: "Preset…" },
   ]
     .map(
@@ -6845,7 +7174,7 @@ function openPlaylistEditMetaModal(pl) {
     if (pendingMode === "auto") return "Mosaik / Auto";
     if (pendingMode === "game") {
       const g = LIBRARY.find((x) => x.cover === pendingSrc);
-      return g ? `Spiel: ${g.title}` : "Spiel-Album";
+      return g ? `Cover: ${g.title}` : "Bestehende Albumcover";
     }
     if (pendingMode === "preset") {
       const name = String(pendingSrc || "").split("/").pop() || "Preset";
@@ -6857,7 +7186,7 @@ function openPlaylistEditMetaModal(pl) {
   function paintModes() {
     const modes = [
       { id: "auto", label: "Mosaik / Auto" },
-      { id: "game", label: "Spiel-Album…" },
+      { id: "game", label: "Bestehende Albumcover…" },
       { id: "preset", label: "Preset…" },
     ];
     const preview =
@@ -6889,12 +7218,29 @@ function openPlaylistEditMetaModal(pl) {
         }
         if (mode === "game") {
           const pick = await openCoverPickList({
-            title: "Spiel-Album wählen",
-            items: LIBRARY.map((g) => ({
-              id: g.id,
-              label: g.title,
-              cover: g.cover,
-            })),
+            title: "Bestehende Albumcover wählen",
+            items: (() => {
+              const out = [];
+              const seen = new Set();
+              for (const g of LIBRARY) {
+                const gLabel = g.short || g.title || g.id || "";
+                if (g.cover && !seen.has(g.cover)) {
+                  seen.add(g.cover);
+                  out.push({ id: g.id, label: gLabel, cover: g.cover });
+                }
+                for (const tr of g.tracks || []) {
+                  if (!tr?.cover || seen.has(tr.cover)) continue;
+                  seen.add(tr.cover);
+                  const tLabel = tr.title || tr.id || "Track";
+                  out.push({
+                    id: `${g.id}::${tr.id || tLabel}`,
+                    label: gLabel ? `${tLabel} · ${gLabel}` : tLabel,
+                    cover: tr.cover,
+                  });
+                }
+              }
+              return out;
+            })(),
             searchable: true,
           });
           if (!pick) return;
@@ -7058,10 +7404,10 @@ function renderPlaylistEditUI() {
         <span class="num">${i + 1}</span>
         <span class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
       </span>
-      <img class="pl-track-cover" src="${escapeHtml(g.cover || PLACEHOLDER)}" alt="" draggable="false">
+      <img class="pl-track-cover" src="${escapeHtml(trackCoverUrl(g, t))}" alt="" draggable="false">
       <div class="track-meta">
         <span class="track-name">${escapeHtml(t.title)}</span>
-        <span class="track-sub">${escapeHtml(gameLabel)}</span>
+        <span class="track-sub">${escapeHtml(((s) => (s && s !== "undefined" && s !== t.title ? s : ""))(t.album || t.albumTitle || trackAlbumLabelFs(game, t) || ""))}</span>
       </div>
       ${
         trackSupportsXLoops(t)
@@ -8487,11 +8833,29 @@ function openGlobalSearch(clearInput = true) {
     // keep library return when opening search from a library album
     searchReturn = { type: "library", gameId: state.currentGame.id };
   } else if (gameDetail?.classList.contains("active") && state.currentGame) {
+    const k = albumKind(state.currentGame);
+    const fromOther =
+      searchReturn?.type === "other" ||
+      $("#tab-other")?.classList.contains("active") ||
+      (k !== "game" &&
+        searchReturn?.type !== "library" &&
+        searchReturn?.type !== "playlist");
     searchReturn = {
       type: "game",
       gameId: state.currentGame.id,
-      // preserve prior library/playlist origin if any
-      from: searchReturn?.type === "library" ? "library" : searchReturn?.type === "playlist" ? "playlist" : null,
+      from:
+        searchReturn?.type === "library"
+          ? "library"
+          : searchReturn?.type === "playlist"
+            ? "playlist"
+            : fromOther
+              ? "other"
+              : null,
+      tab: fromOther
+        ? (searchReturn?.tab ||
+            otherViewTab ||
+            (k === "show" ? "shows" : k === "song" ? "songs" : "movies"))
+        : null,
       playlistId: searchReturn?.playlistId || null,
     };
   } else if (document.body.classList.contains("games-cat-open")) {
@@ -8504,6 +8868,8 @@ function openGlobalSearch(clearInput = true) {
     document.querySelector('.tab[data-tab="playlists"]')?.classList.contains("active")
   ) {
     searchReturn = { type: "playlists" };
+  } else if ($("#tab-other")?.classList.contains("active")) {
+    searchReturn = { type: "other", tab: otherViewTab || "movies" };
   } else {
     searchReturn = { type: "games" };
   }
@@ -8511,12 +8877,24 @@ function openGlobalSearch(clearInput = true) {
   globalSearchOpen = true;
   document.body.classList.add("search-open", "search-mode");
 
-  // Always switch top tabs + panels to Games while searching
+  // Tab button = origin; panel must stay games (hosts #global-search-results)
   document.querySelectorAll(".tab").forEach((t) => t.classList.remove("active"));
-  document.querySelector('.tab[data-tab="games"]')?.classList.add("active");
+  let searchTab = "games";
+  if (
+    searchReturn?.type === "other" ||
+    searchReturn?.from === "other"
+  ) {
+    searchTab = "other";
+  } else if (
+    searchReturn?.type === "playlist" ||
+    searchReturn?.type === "playlists" ||
+    searchReturn?.type === "library"
+  ) {
+    searchTab = "playlists";
+  }
+  document.querySelector(`.tab[data-tab="${searchTab}"]`)?.classList.add("active");
   document.querySelectorAll(".tab-panel").forEach((p) => p.classList.remove("active"));
   $("#tab-games")?.classList.add("active");
-  $("#tab-playlists")?.classList.remove("active");
 
   gameDetail?.classList.add("hidden");
   gameDetail?.classList.remove("active");
@@ -8603,15 +8981,45 @@ function closeGlobalSearch() {
   }
 
   if (ret?.type === "game" && ret.gameId) {
-    // restore tab under the album so both tabs aren’t active
     document.querySelectorAll(".tab").forEach((t) => t.classList.remove("active"));
+    const g = LIBRARY.find((x) => x.id === ret.gameId);
+    const k = g ? albumKind(g) : "game";
+    const fromOther =
+      ret.from === "other" ||
+      (ret.from == null && k !== "game");
     if (ret.from === "library") {
       document.querySelector('.tab[data-tab="playlists"]')?.classList.add("active");
-      searchReturn = { type: "library" }; // so album back still returns to library
+      searchReturn = { type: "library" };
+    } else if (fromOther) {
+      document.querySelector('.tab[data-tab="other"]')?.classList.add("active");
+      searchReturn = {
+        type: "other",
+        tab:
+          ret.tab ||
+          otherViewTab ||
+          (k === "show" ? "shows" : k === "song" ? "songs" : "movies"),
+      };
     } else {
       document.querySelector('.tab[data-tab="games"]')?.classList.add("active");
     }
     openGame(ret.gameId);
+    return;
+  }
+
+  if (ret?.type === "other") {
+    document.querySelectorAll(".tab").forEach((t) => t.classList.remove("active"));
+    document.querySelector('.tab[data-tab="other"]')?.classList.add("active");
+    document.querySelectorAll(".tab-panel").forEach((p) => p.classList.remove("active"));
+    $("#tab-other")?.classList.add("active");
+    gameDetail?.classList.add("hidden");
+    gameDetail?.classList.remove("active");
+    state.currentGame = null;
+    clearGameNavStack();
+    otherViewTab = ret.tab || otherViewTab || "movies";
+    document.querySelectorAll("[data-other-view]").forEach((b) => {
+      b.classList.toggle("active", b.dataset.otherView === otherViewTab);
+    });
+    renderOther({ animate: true });
     return;
   }
 
@@ -8690,16 +9098,32 @@ function runGlobalSearch(raw) {
     );
   };
 
-  let gamesHit = LIBRARY.filter((g) => fieldHit(g, null)).map((g) => ({
-    ...g,
-    _score: Math.max(
-      matchScore(g.title, q),
-      matchScore(g.short, q),
-      matchScore(g.composer, q)
-    ),
-  }));
+  const kindAllowed = (g) => {
+    const k = albumKind(g);
+    if (k === "game" && gsPrefs.hideGames) return false;
+    if (k === "movie" && gsPrefs.hideMovies) return false;
+    if (k === "show" && gsPrefs.hideShows) return false;
+    if (k === "song" && gsPrefs.hideSongs) return false;
+    if (gsPrefs.filter === "game" && k !== "game") return false;
+    if (gsPrefs.filter === "movie" && k !== "movie") return false;
+    if (gsPrefs.filter === "show" && k !== "show") return false;
+    if (gsPrefs.filter === "song" && k !== "song") return false;
+    return true;
+  };
+
+  let gamesHit = LIBRARY.filter((g) => kindAllowed(g) && fieldHit(g, null)).map(
+    (g) => ({
+      ...g,
+      _score: Math.max(
+        matchScore(g.title, q),
+        matchScore(g.short, q),
+        matchScore(g.composer, q)
+      ),
+    })
+  );
   let tracksHit = [];
   for (const g of LIBRARY) {
+    if (!kindAllowed(g)) continue;
     for (const t of g.tracks || []) {
       const tScore = matchScore(t.title, q);
       if (gsPrefs.filter === "all") {
@@ -8710,7 +9134,12 @@ function runGlobalSearch(raw) {
             score: tScore || Math.max(matchScore(g.title, q) * 0.25, 1),
           });
         }
-      } else if (gsPrefs.filter === "game") {
+      } else if (
+        gsPrefs.filter === "game" ||
+        gsPrefs.filter === "movie" ||
+        gsPrefs.filter === "show" ||
+        gsPrefs.filter === "song"
+      ) {
         if (fieldHit(g, null)) {
           tracksHit.push({ game: g, track: t, score: tScore || 1 });
         }
@@ -8769,10 +9198,15 @@ function runGlobalSearch(raw) {
   gamesHit = sortGames(gamesHit);
   tracksHit = sortTracks(tracksHit);
 
-  const showGames = !gsPrefs.hideGames && gamesHit.length;
+  const onlyGames = gamesHit.filter((g) => albumKind(g) === "game");
+  const onlyMovies = gamesHit.filter((g) => albumKind(g) === "movie");
+  const onlyShows = gamesHit.filter((g) => albumKind(g) === "show");
+  const showGames = onlyGames.length > 0;
+  const showMovies = onlyMovies.length > 0;
+  const showShows = onlyShows.length > 0;
 
-  const gameRows = gamesHit
-    .map((g) => {
+  const mapAlbumRows = (list) =>
+    list.map((g) => {
       const total = albumTotalSec(g);
       const isPlaying =
         state.queue[state.queueIndex]?.gameId === g.id && state.queueIndex >= 0;
@@ -8801,6 +9235,10 @@ function runGlobalSearch(raw) {
     })
     .join("");
 
+  const gameRows = mapAlbumRows(onlyGames);
+  const movieRows = mapAlbumRows(onlyMovies);
+  const showRows = mapAlbumRows(onlyShows);
+
   const trackRows = tracksHit
     .map(({ game, track }) => {
       const isCurrent = state.queue[state.queueIndex]?.track?.id === track.id;
@@ -8812,14 +9250,14 @@ function runGlobalSearch(raw) {
       <div class="gs-row gs-row-track ${isCurrent ? "playing" : ""} ${
         state.playing && isCurrent ? "audio-on" : ""
       }" data-kind="track" data-game-id="${game.id}" data-track-id="${track.id}">
-        <img class="gs-cover" src="${escapeHtml(game.cover || PLACEHOLDER)}" alt="" draggable="false">
+        <img class="gs-cover" src="${escapeHtml(trackCoverUrl(game, track))}" alt="" draggable="false">
         <span class="gs-indicator" aria-hidden="true">
           <span class="eq"><i></i><i></i><i></i><i></i><i></i></span>
           <span class="hover-play"><svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></span>
         </span>
         <div class="gs-meta">
           <div class="gs-title">${escapeHtml(track.title)}</div>
-          <div class="gs-sub">${escapeHtml(game.title)}</div>
+          <div class="gs-sub">${escapeHtml(trackAlbumLabel(game, track))}</div>
         </div>
         <span class="gs-duration">${dur}</span>
         <button type="button" class="gs-fav-btn ${isTrackInAnyPlaylist(game.id, track.id) ? "is-fav" : ""}" data-game-id="${escapeHtml(game.id)}" data-track-id="${escapeHtml(track.id)}" aria-label="Zur Playlist" title="Zur Playlist">
@@ -8837,12 +9275,22 @@ function runGlobalSearch(raw) {
         : ""
     }
     ${
+      showMovies
+        ? `<div class="gs-section"><h3 class="gs-section-title">Filme</h3><div class="gs-game-list">${movieRows}</div></div>`
+        : ""
+    }
+    ${
+      showShows
+        ? `<div class="gs-section"><h3 class="gs-section-title">Serien</h3><div class="gs-game-list">${showRows}</div></div>`
+        : ""
+    }
+    ${
       tracksHit.length
         ? `<div class="gs-section"><h3 class="gs-section-title">Songs</h3><div class="gs-track-list">${trackRows}</div></div>`
         : ""
     }
     ${
-      !showGames && !tracksHit.length
+      !showGames && !showMovies && !showShows && !tracksHit.length
         ? `<p class="muted gs-empty">Keine Treffer.</p>`
         : ""
     }
@@ -9024,8 +9472,15 @@ function bindGlobalSearchUI() {
   $("#global-search-back")?.addEventListener("click", closeGlobalSearch);
 
   function syncGsToolbar() {
-    const hide = $("#gs-hide-games");
-    if (hide) hide.checked = !!gsPrefs.hideGames;
+    const map = [
+      ["#gs-hide-games", "hideGames"],
+      ["#gs-hide-movies", "hideMovies"],
+      ["#gs-hide-shows", "hideShows"],
+    ];
+    for (const [sel, key] of map) {
+      const el = $(sel);
+      if (el) el.checked = !!gsPrefs[key];
+    }
     document.querySelectorAll("[data-gs-filter]").forEach((b) => {
       b.classList.toggle("active", b.dataset.gsFilter === gsPrefs.filter);
     });
@@ -9091,6 +9546,18 @@ function bindGlobalSearchUI() {
 
   $("#gs-hide-games")?.addEventListener("change", (e) => {
     gsPrefs.hideGames = !!e.target.checked;
+    runGlobalSearch($("#global-search-input")?.value || "");
+  });
+  $("#gs-hide-movies")?.addEventListener("change", (e) => {
+    gsPrefs.hideMovies = !!e.target.checked;
+    runGlobalSearch($("#global-search-input")?.value || "");
+  });
+  $("#gs-hide-shows")?.addEventListener("change", (e) => {
+    gsPrefs.hideShows = !!e.target.checked;
+    runGlobalSearch($("#global-search-input")?.value || "");
+  });
+  $("#gs-hide-songs")?.addEventListener("change", (e) => {
+    gsPrefs.hideSongs = !!e.target.checked;
     runGlobalSearch($("#global-search-input")?.value || "");
   });
   document.querySelectorAll("[data-gs-filter]").forEach((b) => {
@@ -9264,6 +9731,16 @@ function openGame(id, opts = {}) {
   if (!game) return;
   cancelEditIfNeeded();
 
+  // Detail already open (playlist or another album) → use swap anim
+  const comingFromPlaylist = !!(
+    state.currentPlaylist ||
+    gameDetail?.classList.contains("is-playlist-detail")
+  );
+  const panelAlreadyOpen =
+    !!gameDetail &&
+    !gameDetail.classList.contains("hidden") &&
+    gameDetail.classList.contains("active");
+
   // Stack previous game so Back can return (game-in-game)
   if (
     !opts.fromStack &&
@@ -9281,10 +9758,53 @@ function openGame(id, opts = {}) {
   state.currentPlaylist = null;
   gameDetail?.classList.remove("is-playlist-detail");
   trackListEl?.classList.remove("is-playlist");
+  // Origin for Back (only when not restoring from stack)
+  if (!opts.fromStack) {
+    const k0 = albumKind(game);
+    const otherTab =
+      (searchReturn && searchReturn.tab) ||
+      otherViewTab ||
+      (k0 === "show" ? "shows" : k0 === "song" ? "songs" : "movies");
+
+    if (
+      searchReturn?.type === "other" ||
+      searchReturn?.from === "other" ||
+      $("#tab-other")?.classList.contains("active")
+    ) {
+      searchReturn = { type: "other", tab: otherTab };
+    } else if (
+      k0 !== "game" &&
+      searchReturn?.type !== "library" &&
+      searchReturn?.type !== "playlist" &&
+      searchReturn?.type !== "search"
+    ) {
+      // Movie / show / song album → always return to Andere
+      searchReturn = { type: "other", tab: otherTab };
+    } else if (
+      $("#tab-games")?.classList.contains("active") &&
+      !globalSearchOpen &&
+      !document.body.classList.contains("games-cat-open") &&
+      searchReturn?.type === "other"
+    ) {
+      searchReturn = null;
+    }
+  }
   const libBtn0 = $("#album-lib-btn");
   if (libBtn0) libBtn0.style.display = "";
   const labelEl0 = document.querySelector(".game-label");
-  if (labelEl0) labelEl0.textContent = "Spiel";
+  if (labelEl0) {
+    const k = albumKind(game);
+    labelEl0.textContent =
+      game.label ||
+      game.kindLabel ||
+      (k === "movie"
+        ? "Film"
+        : k === "show"
+          ? "Serie"
+          : k === "song"
+            ? "Song"
+            : "Spiel");
+  }
 
   // Preserve where search should return (do NOT open search here)
   const gsInput = $("#global-search-input");
@@ -9324,6 +9844,11 @@ function openGame(id, opts = {}) {
   if (searchReturn?.type === "library") {
     saveListScroll("library");
   } else if (
+    searchReturn?.type === "other" ||
+    $("#tab-other")?.classList.contains("active")
+  ) {
+    saveListScroll("other");
+  } else if (
     searchReturn?.type === "category" ||
     document.body.classList.contains("games-cat-open")
   ) {
@@ -9339,24 +9864,50 @@ function openGame(id, opts = {}) {
   }
 
   // Remember previous album (scroll + its own search), not a global one
+  const prevGameId = state.currentGame?.id || null;
   if (state.currentGame && state.currentGame.id !== id) {
     saveAlbumViewState();
   }
   state.currentGame = game;
 
-  tabGames.classList.remove("active");
-  tabPlaylists.classList.remove("active");
+  let keepTab = "games";
+  if (searchReturn?.type === "other") {
+    keepTab = "other";
+  } else if (
+    searchReturn?.type === "library" ||
+    searchReturn?.type === "playlist" ||
+    searchReturn?.type === "playlists"
+  ) {
+    keepTab = "playlists";
+  } else if (
+    albumKind(game) !== "game" &&
+    searchReturn?.type !== "search" &&
+    searchReturn?.type !== "category"
+  ) {
+    keepTab = "other";
+  }
+  document.querySelectorAll(".tab").forEach((t) => t.classList.remove("active"));
+  document.querySelector(`.tab[data-tab="${keepTab}"]`)?.classList.add("active");
+  document.querySelectorAll(".tab-panel").forEach((p) => {
+    if (p.id !== "game-detail") p.classList.remove("active");
+  });
 
-  const wasAlreadyOpen = !gameDetail.classList.contains("hidden");
+  const wasAlreadyOpen =
+    panelAlreadyOpen || !gameDetail.classList.contains("hidden");
+  // Album→album, playlist→album, or back via stack
+  const switchingAlbum =
+    wasAlreadyOpen &&
+    ((prevGameId && prevGameId !== id) || comingFromPlaylist);
   gameDetail.classList.remove("hidden");
   gameDetail.classList.add("active");
-  if (wasAlreadyOpen) {
+  if (switchingAlbum) {
     gameDetail.classList.remove("game-detail-enter");
-    void gameDetail.offsetWidth;
-    gameDetail.classList.add("game-detail-enter");
-    const stop = () => gameDetail.classList.remove("game-detail-enter");
-    gameDetail.addEventListener("animationend", stop, { once: true });
-    setTimeout(stop, 400);
+    gameDetail.classList.add("is-album-swapping");
+    gameDetail.style.pointerEvents = "none";
+  } else {
+    gameDetail.classList.remove("is-album-swapping");
+    gameDetail.style.opacity = "";
+    gameDetail.style.pointerEvents = "";
   }
   exitPlaylistEditMode?.(true);
   // Hide AFTER exit — exit used to un-hide + when pl was null
@@ -9448,6 +9999,13 @@ function openGame(id, opts = {}) {
   const composerEl = $("#game-composer");
   if (composerEl) composerEl.style.display = game.composer ? "" : "none";
 
+  const showTrackCover =
+    albumKind(game) === "movie" || albumKind(game) === "show";
+  if (showTrackCover) {
+    trackListEl.classList.add("is-playlist");
+  } else {
+    trackListEl.classList.remove("is-playlist");
+  }
   trackListEl.innerHTML = game.tracks
     .map(
       (t, i) => `
@@ -9459,7 +10017,21 @@ function openGame(id, opts = {}) {
           <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
         </span>
       </span>
-      <span class="track-name">${escapeHtml(t.title)}</span>
+      ${
+        showTrackCover
+          ? `<img class="pl-track-cover" src="${escapeHtml(
+              trackCoverUrl(game, t)
+            )}" alt="" draggable="false">`
+          : ""
+      }
+      ${
+        showTrackCover
+          ? `<div class="track-meta">
+        <span class="track-name">${escapeHtml(t.title)}</span>
+        <span class="track-sub">${escapeHtml(t.album || t.albumTitle || trackAlbumLabelFs(game, t))}</span>
+      </div>`
+          : `<span class="track-name">${escapeHtml(t.title)}</span>`
+      }
       <span class="track-duration" data-track-id="${escapeHtml(t.id)}">${
         Number.isFinite(Number(t.duration)) && Number(t.duration) > 0
           ? formatTime(Number(t.duration))
@@ -9667,6 +10239,24 @@ function openGame(id, opts = {}) {
   // ── these must run every time you open a game (NOT inside shuffle) ──
   setupGameTrackSearch();
   restoreAlbumViewState();
+
+  // Album → album: content is ready — fade/slide in without uncovering games
+  if (switchingAlbum && gameDetail) {
+    gameDetail.classList.remove("hidden");
+    gameDetail.classList.add("active");
+    gameDetail.style.pointerEvents = "";
+    // restart enter anim
+    gameDetail.classList.remove("game-detail-enter");
+    void gameDetail.offsetWidth;
+    gameDetail.classList.remove("is-album-swapping");
+    gameDetail.classList.add("game-detail-enter");
+    const stop = () => {
+      gameDetail.classList.remove("game-detail-enter");
+      gameDetail.style.opacity = "";
+    };
+    gameDetail.addEventListener("animationend", stop, { once: true });
+    setTimeout(stop, 420);
+  }
 }
 
 
@@ -9738,6 +10328,9 @@ document.querySelectorAll(".tab").forEach((tab) => {
         renderGames({ animate: false });
         restoreListScroll("games");
       }
+      if (name === "other") {
+        renderOther();
+      }
     });
   });
 
@@ -9785,10 +10378,11 @@ document.querySelectorAll(".tab").forEach((tab) => {
     // Opened from library → back to playlists tab
     if (searchReturn?.type === "library") {
       state.currentGame = null;
-  clearGameNavStack();
+      clearGameNavStack();
       gameDetail.classList.add("hidden");
       gameDetail.classList.remove("active");
       clearDetailHeroBg();
+      trackListEl?.classList.remove("is-playlist");
       searchReturn = null;
       document.querySelectorAll(".tab").forEach((t) => t.classList.remove("active"));
       document.querySelector('.tab[data-tab="playlists"]')?.classList.add("active");
@@ -9799,11 +10393,35 @@ document.querySelectorAll(".tab").forEach((tab) => {
       return;
     }
 
+    // Opened from Andere → back to Andere tab
+    if (searchReturn?.type === "other") {
+      const tab = searchReturn.tab || otherViewTab || "movies";
+      state.currentGame = null;
+      clearGameNavStack();
+      gameDetail.classList.add("hidden");
+      gameDetail.classList.remove("active");
+      clearDetailHeroBg();
+      trackListEl?.classList.remove("is-playlist");
+      searchReturn = null;
+      document.querySelectorAll(".tab").forEach((t) => t.classList.remove("active"));
+      document.querySelector('.tab[data-tab="other"]')?.classList.add("active");
+      document.querySelectorAll(".tab-panel").forEach((p) => p.classList.remove("active"));
+      $("#tab-other")?.classList.add("active");
+      otherViewTab = tab;
+      document.querySelectorAll("[data-other-view]").forEach((b) => {
+        b.classList.toggle("active", b.dataset.otherView === otherViewTab);
+      });
+      renderOther({ animate: true });
+      restoreListScroll("other");
+      return;
+    }
+
     state.currentGame = null;
-  clearGameNavStack();
+    clearGameNavStack();
     gameDetail.classList.add("hidden");
     gameDetail.classList.remove("active");
     clearDetailHeroBg();
+    trackListEl?.classList.remove("is-playlist");
 
     // + Songs → search → open game → back: return to SEARCH (playlist is under that)
     if (
@@ -9848,8 +10466,44 @@ document.querySelectorAll(".tab").forEach((tab) => {
       return;
     }
 
-    tabGames.classList.add("active");
+    // Fallback: left a movie/show/song with no searchReturn → Andere
+    if (
+      !searchReturn &&
+      state.currentGame &&
+      albumKind(state.currentGame) !== "game"
+    ) {
+      const k = albumKind(state.currentGame);
+      const tab =
+        k === "show" ? "shows" : k === "song" ? "songs" : "movies";
+      state.currentGame = null;
+      clearGameNavStack();
+      gameDetail.classList.add("hidden");
+      gameDetail.classList.remove("active");
+      clearDetailHeroBg();
+      trackListEl?.classList.remove("is-playlist");
+      document.querySelectorAll(".tab").forEach((t) => t.classList.remove("active"));
+      document.querySelector('.tab[data-tab="other"]')?.classList.add("active");
+      document.querySelectorAll(".tab-panel").forEach((p) => p.classList.remove("active"));
+      $("#tab-other")?.classList.add("active");
+      otherViewTab = tab;
+      document.querySelectorAll("[data-other-view]").forEach((b) => {
+        b.classList.toggle("active", b.dataset.otherView === otherViewTab);
+      });
+      renderOther({ animate: true });
+      restoreListScroll("other");
+      return;
+    }
+
+    state.currentGame = null;
+    clearGameNavStack();
+    gameDetail.classList.add("hidden");
+    gameDetail.classList.remove("active");
+    clearDetailHeroBg();
+    trackListEl?.classList.remove("is-playlist");
+
+    document.querySelectorAll(".tab").forEach((t) => t.classList.remove("active"));
     document.querySelector('.tab[data-tab="games"]')?.classList.add("active");
+    document.querySelectorAll(".tab-panel").forEach((p) => p.classList.remove("active"));
     $("#tab-games")?.classList.add("active");
 
     if (searchReturn?.type === "search" && searchReturn.query) {
@@ -9940,15 +10594,16 @@ async function playCurrent() {
 
   const game = LIBRARY.find((g) => g.id === item.gameId);
   const track = item.track;
-  const coverUrl = game?.cover || PLACEHOLDER;
+  const coverUrl = trackCoverUrl(game, track);
+  const albumLine = trackAlbumLabelFs(game, track);
 
   $("#now-cover").src = coverUrl;
   setMarqueeText($("#now-title"), track.title);
-  $("#now-game").textContent = gameNameForPlayer(game);
+  $("#now-game").textContent = albumLine;
   $("#fs-cover").src = coverUrl;
   const _fsT = $("#fs-title");
   if (_fsT) _fsT.textContent = track.title;
-  $("#fs-game").textContent = gameNameForFullscreen(game);
+  $("#fs-game").textContent = albumLine;
   setAmbientBackground(coverUrl); // non-blocking; starts Kawarp immediately
 
   document.body.classList.add("is-playing");
@@ -10030,7 +10685,9 @@ async function playCurrent() {
       let mode = getPlaybackMode(track);
 
       // opus/m4a/mp3/ogg: prefer HTMLMediaElement — decodeAudioData often fails
-      const preferStream = /\.(opus|m4a|mp3|ogg|wav)($|\?)/i.test(url || "");
+      const preferStream =
+        /\.(opus|m4a|mp3|ogg|wav|aac|flac)($|\?)/i.test(url || "") ||
+        albumKind(LIBRARY.find((g) => g.id === item.gameId)) !== "game";
       if (preferStream) mode = "stream";
 
       if (mode === "buffer") {
@@ -11294,14 +11951,15 @@ function updateMediaSession() {
   const game = LIBRARY.find((g) => g.id === item.gameId);
   const track = item.track;
   // Always absolute https URL — iOS drops relative artwork
-  const coverPath = game?.cover || PLACEHOLDER;
+  const coverPath = trackCoverUrl(game, track);
   const cover = absoluteAssetUrl(coverPath);
+  const albumLine = trackAlbumLabel(game, track) || game?.short || game?.title || "Noma Music";
 
   try {
     navigator.mediaSession.metadata = new MediaMetadata({
       title: track.title || "Noma Music",
-      artist: game?.short || game?.title || "Noma Music",
-      album: game?.title || game?.short || "Noma Music",
+      artist: albumLine,
+      album: albumLine,
       artwork: [
         { src: cover, sizes: "96x96", type: "image/jpeg" },
         { src: cover, sizes: "128x128", type: "image/jpeg" },
@@ -11538,8 +12196,13 @@ function renderQueue() {
     const game = LIBRARY.find((g) => g.id === item.gameId);
     const isCurrent = i === state.queueIndex;
     const gameLabel = useLongGameName
-      ? game?.title || game?.short || ""
-      : game?.short || game?.title || "";
+      ? trackAlbumLabelFs(game, item.track)
+      : (
+          item.track?.short ||
+          item.track?.albumShort ||
+          game?.short ||
+          trackAlbumLabel(game, item.track)
+        );
     return `
       <li class="queue-item ${isCurrent ? "current" : ""} ${
         isCurrent && state.playing ? "audio-on" : ""
@@ -11550,7 +12213,7 @@ function renderQueue() {
         <span class="q-drag" title="Ziehen" data-drag-handle="1">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M9 5h2v2H9V5zm0 6h2v2H9v-2zm0 6h2v2H9v-2zm4-12h2v2h-2V5zm0 6h2v2h-2v-2zm0 6h2v2h-2v-2z"/></svg>
         </span>
-        <img class="q-cover" src="${game?.cover || PLACEHOLDER}" alt="" draggable="false">
+        <img class="q-cover" src="${trackCoverUrl(game, item.track)}" alt="" draggable="false">
         <span class="q-num">
           <span class="num">${i + 1}</span>
           <span class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
@@ -13375,16 +14038,16 @@ function showContextMenu(x, y, payload, anchorEl = null) {
   const coverEl = $("#ctx-cover");
   const titleEl = $("#ctx-title");
   const subEl = $("#ctx-sub");
-  if (coverEl) coverEl.src = game?.cover || PLACEHOLDER;
+  if (coverEl) coverEl.src = trackCoverUrl(game, track || payload?.track);
   if (isAlbum) {
     if (titleEl) titleEl.textContent = game?.short || game?.title || "";
     if (subEl) subEl.textContent = game?.composer || `${game?.tracks?.length || 0} Titel`;
   } else {
     if (titleEl) titleEl.textContent = track?.title || "";
     if (subEl) {
-      subEl.textContent = [game?.short || game?.title, game?.composer]
-        .filter(Boolean)
-        .join(" · ");
+      subEl.textContent =
+        trackAlbumLabel(game, track) ||
+        [game?.short || game?.title, game?.composer].filter(Boolean).join(" · ");
     }
   }
 
@@ -13449,7 +14112,13 @@ function showContextMenu(x, y, payload, anchorEl = null) {
 
   contextMenu?.querySelectorAll(".ctx-track-only").forEach((btn) => {
     if (btn.dataset.action === "open-album") {
-      btn.classList.toggle("hidden", isAlbum || isPlaylist || alreadyInThisAlbum);
+      btn.classList.toggle(
+        "hidden",
+        isAlbum ||
+          isPlaylist ||
+          alreadyInThisAlbum ||
+          (typeof isStandaloneSong === "function" && isStandaloneSong(game))
+      );
     } else {
       btn.classList.toggle("hidden", isAlbum || isPlaylist);
     }
@@ -14374,6 +15043,8 @@ function openProfile() {
     profileReturn = { type: "game", gameId: state.currentGame.id };
   } else if ($("#tab-playlists")?.classList.contains("active")) {
     profileReturn = { type: "playlists" };
+  } else if ($("#tab-other")?.classList.contains("active")) {
+    profileReturn = { type: "other", tab: otherViewTab || "movies" };
   } else {
     profileReturn = { type: "games" };
   }
@@ -14418,6 +15089,16 @@ function closeProfile() {
     document.querySelectorAll(".tab-panel").forEach((p) => p.classList.remove("active"));
     $("#tab-playlists")?.classList.add("active");
     if (typeof renderLibrary === "function") renderLibrary({ animate: false });
+  } else if (ret?.type === "other") {
+    document.querySelectorAll(".tab").forEach((t) => t.classList.remove("active"));
+    document.querySelector('.tab[data-tab="other"]')?.classList.add("active");
+    document.querySelectorAll(".tab-panel").forEach((p) => p.classList.remove("active"));
+    $("#tab-other")?.classList.add("active");
+    otherViewTab = ret.tab || otherViewTab || "movies";
+    document.querySelectorAll("[data-other-view]").forEach((b) => {
+      b.classList.toggle("active", b.dataset.otherView === otherViewTab);
+    });
+    if (typeof renderOther === "function") renderOther({ animate: false });
   } else {
     document.querySelectorAll(".tab").forEach((t) => t.classList.remove("active"));
     document.querySelector('.tab[data-tab="games"]')?.classList.add("active");
@@ -14452,6 +15133,8 @@ function openSettings() {
     settingsReturn = { type: "game", gameId: state.currentGame.id };
   } else if ($("#tab-playlists")?.classList.contains("active")) {
     settingsReturn = { type: "playlists" };
+  } else if ($("#tab-other")?.classList.contains("active")) {
+    settingsReturn = { type: "other", tab: otherViewTab || "movies" };
   } else {
     settingsReturn = { type: "games" };
   }
@@ -14498,6 +15181,16 @@ function closeSettings() {
     document.querySelectorAll(".tab-panel").forEach((p) => p.classList.remove("active"));
     $("#tab-playlists")?.classList.add("active");
     if (typeof renderLibrary === "function") renderLibrary({ animate: false });
+    } else if (ret?.type === "other") {
+    document.querySelectorAll(".tab").forEach((t) => t.classList.remove("active"));
+    document.querySelector('.tab[data-tab="other"]')?.classList.add("active");
+    document.querySelectorAll(".tab-panel").forEach((p) => p.classList.remove("active"));
+    $("#tab-other")?.classList.add("active");
+    otherViewTab = ret.tab || otherViewTab || "movies";
+    document.querySelectorAll("[data-other-view]").forEach((b) => {
+      b.classList.toggle("active", b.dataset.otherView === otherViewTab);
+    });
+    if (typeof renderOther === "function") renderOther({ animate: false });
   } else {
     document.querySelectorAll(".tab").forEach((t) => t.classList.remove("active"));
     document.querySelector('.tab[data-tab="games"]')?.classList.add("active");
@@ -14825,21 +15518,32 @@ function applyIpadStandaloneClass() {
 applyIpadStandaloneClass();
 
 async function runDurationScan() {
-  // Only the game you currently have open
-  const game = state.currentGame;
-  if (!game) {
+  let gamesToScan = [];
+  if (state.currentGame) {
+    gamesToScan = [state.currentGame];
+  } else if (
+    $("#tab-other")?.classList.contains("active") &&
+    otherViewTab === "songs"
+  ) {
+    gamesToScan = librarySongs();
+  }
+
+  if (!gamesToScan.length) {
     console.warn(
-      "%c[Noma DEV] Open a game first, then scan.",
+      "%c[Noma DEV] Open an album, or open Andere → Songs.",
       "color:#ff8a8a;font-weight:bold"
     );
-    alert("DEV: Öffne zuerst ein Spiel (Album), dann scannen.");
+    alert("DEV: Öffne ein Album, oder Andere → Songs.");
     return;
   }
 
+  const allMerged = [];
+
+  for (const game of gamesToScan) {
   const tracks = game.tracks || [];
   if (!tracks.length) {
     console.warn("[Noma DEV] No tracks in", game.id);
-    return;
+    continue;
   }
 
   const mergedTracks = [];
@@ -14885,13 +15589,37 @@ async function runDurationScan() {
     mergedTracks.push(out);
   }
 
-  // Paste-ready: same indent as games.json (`    "tracks": [ … ]`)
-  const json = JSON.stringify(mergedTracks, null, 2);
-  const indented = json
-    .split("\n")
-    .map((line, i) => (i === 0 ? line : "    " + line))
-    .join("\n");
-  console.log(`    "tracks": ${indented}`);
+  allMerged.push({ id: game.id, tracks: mergedTracks });
+  }
+
+  if (gamesToScan.length === 1 && state.currentGame) {
+    const mergedTracks = allMerged[0].tracks;
+    const json = JSON.stringify(mergedTracks, null, 2);
+    const indented = json
+      .split("\n")
+      .map((line, i) => (i === 0 ? line : "    " + line))
+      .join("\n");
+    console.log(`    "tracks": ${indented}`);
+  } else {
+    const entries = gamesToScan.map((g, i) => {
+      const tracks = allMerged[i]?.tracks || [];
+      return {
+        id: g.id,
+        kind: g.kind || "song",
+        title: g.title,
+        album: g.album || g.short || g.title,
+        short: g.short || g.album || g.title,
+        fullscreenName: g.fullscreenName || g.short || g.title,
+        cover: g.cover,
+        tracks,
+      };
+    });
+    console.log(
+      '%c[Noma DEV] Paste into "songs":',
+      "color:#7c9cff;font-weight:bold"
+    );
+    console.log(JSON.stringify(entries, null, 2));
+  }
 }
 
 function mountDurationDevTool() {

@@ -506,6 +506,8 @@ body.search-mode #global-search-results {
   display: flex;
 }
 
+
+
 /* When game-detail is shown as active tab-panel */
 .tab-panel.game-detail.active {
   display: flex;
@@ -6146,6 +6148,14 @@ body.fs-open .noma-toast {
   pointer-events: none;
 }
 
+#lib-browse .games-filter-empty {
+  width: 100%;
+  grid-column: 1 / -1;
+  text-align: center;
+  margin: 48px auto 0;
+  padding: 28px 12px 40px;
+}
+
 .lib-browse.lib-view-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
@@ -6211,6 +6221,10 @@ body.fs-open .noma-toast {
 }
 .pl-card:hover .pl-card-cover-wrap {
   box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
+}
+.pl-card.is-playing .pl-card-cover-wrap,
+.pl-card.is-playing:hover .pl-card-cover-wrap {
+  box-shadow: 0 0 0 2px rgba(124, 156, 255, 0.55), 0 16px 40px rgba(0, 0, 0, 0.45);
 }
 
 .pl-card-cover {
@@ -9061,11 +9075,89 @@ body.fs-closing-layout .fs-cover {
   border-radius: 50% !important;
 }
 
-/* Game-in-game / stack open */
-@keyframes gameDetailEnter {
-  from { opacity: 0; }
-  to { opacity: 1; }
+
+/* Always paint over the games list — never let it peek through */
+#game-detail.game-detail,
+#game-detail.tab-panel,
+.game-detail {
+  background: var(--bg);
 }
-#game-detail.game-detail-enter {
+
+/* Album → album: keep panel opaque; only hide inner chrome while rewriting */
+#game-detail.is-album-swapping {
+  pointer-events: none;
+}
+#game-detail.is-album-swapping .game-sticky-top,
+#game-detail.is-album-swapping .track-list-scroll,
+#game-detail.is-album-swapping .detail-hero-bg {
+  opacity: 0 !important;
+  transition: none !important;
+  animation: none !important;
+}
+
+/* Fade / slide only the content back in */
+#game-detail.game-detail-enter .game-sticky-top,
+#game-detail.game-detail-enter .track-list-scroll {
   animation: gameDetailEnter 0.32s var(--ease) both;
+}
+#game-detail.game-detail-enter .detail-hero-bg.is-on {
+  animation: gameDetailHeroIn 0.36s var(--ease) both;
+}
+@keyframes gameDetailEnter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@keyframes gameDetailHeroIn {
+  from { opacity: 0; }
+  to { opacity: 0.72; }
+}
+
+.track-row-cover {
+  width: 40px;
+  height: 40px;
+  border-radius: 6px;
+  object-fit: cover;
+  flex-shrink: 0;
+  background: #222;
+}
+#tab-other.tab-panel.active {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  padding: 28px 28px 0;
+}
+#other-browse {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  margin-bottom: calc(var(--player-h) + env(safe-area-inset-bottom, 0px));
+  padding-bottom: 48px;
+}
+
+.game-card.is-standalone-song .card-hover-play,
+.game-card.is-standalone-song .card-hover-play.is-icon-only {
+  pointer-events: none !important;
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  color: #fff !important;
+  opacity: 0.95;
+  cursor: default;
+  width: 40px;
+  height: 40px;
+}
+.game-card.is-standalone-song .card-hover-play svg {
+  fill: #fff !important;
+  color: #fff !important;
+  width: 28px;
+  height: 28px;
 }

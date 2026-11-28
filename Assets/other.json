@@ -1,0 +1,177 @@
+{
+  "movies": [
+    {
+      "id": "harry_potter",
+      "kind": "movie",
+      "label": "Film Franchise",
+      "title": "Harry Potter",
+      "short": "Harry Potter",
+      "cover": "Assets/Movies/HarryPotter/AlbumCovers/MainHP.png",
+      "year": 2010,
+      "composer": "John Williams, Patrick Doyle, Nicholas Hooper, Alexandre Desplat",
+      "tracks": [
+        {
+          "id": "hp_harry_hermione",
+          "title": "Harry & Hermione",
+          "album": "Harry Potter and the Half-Blood Prince",
+          "short": "HP & The Half-Blood Prince",
+          "fullscreenName": "Harry Potter and the Half-Blood Prince",
+          "cover": "Assets/Movies/HarryPotter/AlbumCovers/Harry Potter And The Halfblood... Cover.jpg",
+          "file": "Assets/Movies/HarryPotter/Tracks/Harry & Hermione.opus",
+          "fileIos": "Assets/Movies/HarryPotter/Tracks/Harry & Hermione.m4a",
+          "duration": 172.672,
+          "xLoops": false
+        },
+        {
+          "id": "hp_a_window_to_the_past",
+          "title": "A Window to the Past",
+          "album": "Harry Potter and the Prisoner of Azkaban",
+          "short": "HP & The Prisoner of Azkaban",
+          "fullscreenName": "Harry Potter and the Prisoner of Azkaban",
+          "cover": "Assets/Movies/HarryPotter/AlbumCovers/HP Prisoner....png",
+          "file": "Assets/Movies/HarryPotter/Tracks/A Window to the Past.opus",
+          "fileIos": "Assets/Movies/HarryPotter/Tracks/A Window to the Past.m4a",
+          "duration": 234.048,
+          "xLoops": false
+        },
+        {
+          "id": "hp_harry_in_winter",
+          "title": "Harry in Winter",
+          "album": "Harry Potter and the Half-Blood Prince",
+          "short": "HP & The Half-Blood Prince",
+          "fullscreenName": "Harry Potter and the Half-Blood Prince",
+          "cover": "Assets/Movies/HarryPotter/AlbumCovers/HP Goblet....jpg",
+          "file": "Assets/Movies/HarryPotter/Tracks/Harry in Winter.opus",
+          "fileIos": "Assets/Movies/HarryPotter/Tracks/Harry in Winter.m4a",
+          "duration": 174.443,
+          "xLoops": false
+        }
+      ]
+    }
+  ],
+  
+  
+  "shows": [
+    {
+      "id": "stranger_things",
+      "kind": "show",
+      "label": "Serie",
+      "title": "Stranger Things",
+      "short": "Stranger Things",
+      "cover": "Assets/Movies/StrangerThings/AlbumCovers/ST Main.png",
+      "year": 2016,
+      "composer": "Kyle Dixon, Michael Stein, Rob Simonsen, Totem",
+      "tracks": [
+        {
+          "id": "st_stranger_things",
+          "title": "Stranger Things",
+          "album": "Stranger Things",
+          "short": "Stranger Things",
+          "fullscreenName": "Stranger Things",
+          "cover": "Assets/Movies/StrangerThings/AlbumCovers/ST Season1.jpg",
+          "file": "Assets/Movies/StrangerThings/Tracks/Stranger Things.opus",
+          "fileIos": "Assets/Movies/StrangerThings/Tracks/Stranger Things.m4a",
+          "duration": 0,
+          "xLoops": false
+        }
+      ]
+    }
+  ],
+
+
+
+  "songs": [
+  {
+    "id": "UD_matters_of_the_heart",
+    "kind": "song",
+    "title": "Matters of the Heart",
+    "album": "Until Dawn",
+    "short": "Until Dawn",
+    "fullscreenName": "Until Dawn",
+    "cover": "Assets/OtherSongs/AlbumCovers/Until Dawn.jpg",
+    "tracks": [
+      {
+        "id": "main",
+        "title": "Matters of the Heart",
+        "file": "Assets/OtherSongs/Songs/Matters of the Heart.opus",
+        "fileIos": "Assets/OtherSongs/Songs/Matters of the Heart.m4a",
+        "duration": 172.267,
+        "cover": "Assets/OtherSongs/AlbumCovers/Until Dawn.jpg",
+        "album": "Until Dawn",
+        "short": "Until Dawn",
+        "fullscreenName": "Until Dawn",
+        "xLoops": false
+      }
+    ]
+  },
+  {
+    "id": "TQ_beautiful_evening",
+    "kind": "song",
+    "title": "Beautiful Evening",
+    "album": "The Quarry",
+    "short": "The Quarry",
+    "fullscreenName": "The Quarry",
+    "cover": "Assets/OtherSongs/AlbumCovers/The Quarry.jfif",
+    "tracks": [
+      {
+        "id": "main",
+        "title": "Beautiful Evening",
+        "file": "Assets/OtherSongs/Songs/Beautiful Evening.opus",
+        "fileIos": "Assets/OtherSongs/Songs/Beautiful Evening.m4a",
+        "duration": 154.304,
+        "cover": "Assets/OtherSongs/AlbumCovers/The Quarry.jfif",
+        "album": "The Quarry",
+        "short": "The Quarry",
+        "fullscreenName": "The Quarry",
+        "xLoops": false
+      }
+    ]
+  },
+  {
+    "id": "HL_mysteries_of_the_cosmos",
+    "kind": "song",
+    "title": "Mysteries of the Cosmos",
+    "album": "Hogwarts Legacy",
+    "short": "Hogwarts Legacy",
+    "fullscreenName": "Hogwarts Legacy",
+    "cover": "Assets/OtherSongs/AlbumCovers/Hogwarts Legacy.jpg",
+    "tracks": [
+      {
+        "id": "main",
+        "title": "Mysteries of the Cosmos",
+        "file": "Assets/OtherSongs/Songs/Mysteries of the Cosmos.opus",
+        "fileIos": "Assets/OtherSongs/Songs/Mysteries of the Cosmos.m4a",
+        "duration": 103.851,
+        "cover": "Assets/OtherSongs/AlbumCovers/Hogwarts Legacy.jpg",
+        "album": "Hogwarts Legacy",
+        "short": "Hogwarts Legacy",
+        "fullscreenName": "Hogwarts Legacy",
+        "xLoops": false
+      }
+    ]
+  },
+  {
+    "id": "HL_gateways_to_the_far_stars",
+    "kind": "song",
+    "title": "Gateways to the Far Stars",
+    "album": "Hogwarts Legacy",
+    "short": "Hogwarts Legacy",
+    "fullscreenName": "Hogwarts Legacy",
+    "cover": "Assets/OtherSongs/AlbumCovers/Hogwarts Legacy.jpg",
+    "tracks": [
+      {
+        "id": "main",
+        "title": "Gateways to the Far Stars",
+        "file": "Assets/OtherSongs/Songs/Gateways to the Far Stars.opus",
+        "fileIos": "Assets/OtherSongs/Songs/Gateways to the Far Stars.m4a",
+        "duration": 59.029,
+        "cover": "Assets/OtherSongs/AlbumCovers/Hogwarts Legacy.jpg",
+        "album": "Hogwarts Legacy",
+        "short": "Hogwarts Legacy",
+        "fullscreenName": "Hogwarts Legacy",
+        "xLoops": false
+      }
+    ]
+  }
+]
+}
