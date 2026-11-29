@@ -7392,8 +7392,10 @@ function renderPlaylistEditUI() {
       const loopsVal = hasLoops
         ? String(Math.min(99, Math.max(0, Math.floor(Number(ref.loops)))))
         : "";
-      const playingId = getCurrentTrackId?.();
-      const isPlaying = playingId && t.id === playingId;
+      const qItem = state.queue[state.queueIndex];
+      const isPlaying =
+        qItem?.track?.id === t.id &&
+        (!qItem?.gameId || qItem.gameId === g.id);
       const audioOn = isPlaying && state.playing;
       return `
     <div class="track-row ${sel}${isPlaying ? " playing" : ""}${audioOn ? " audio-on" : ""}${linkId ? " is-linked" : ""}" data-track-id="${escapeHtml(t.id)}" data-game-id="${escapeHtml(g.id)}" data-index="${i}" data-key="${escapeHtml(key)}"${linkId ? ` data-link-id="${escapeHtml(linkId)}"` : ""}>
@@ -9242,7 +9244,10 @@ function runGlobalSearch(raw) {
 
   const trackRows = tracksHit
     .map(({ game, track }) => {
-      const isCurrent = state.queue[state.queueIndex]?.track?.id === track.id;
+      const qItem = state.queue[state.queueIndex];
+      const isCurrent =
+        qItem?.track?.id === track.id &&
+        (!qItem?.gameId || qItem.gameId === game.id);
       const dur =
         Number.isFinite(track.duration) && track.duration > 0
           ? formatTime(track.duration)
@@ -10804,9 +10809,17 @@ function getCurrentTrackId() {
 }
 
 function markPlayingTrack(trackId) {
-  // ── Game track list ──
+  const qItem = state.queue[state.queueIndex];
+  const gameId = qItem?.gameId || null;
+  const tid = trackId ?? qItem?.track?.id ?? null;
+
+  // ── Game / playlist track list ──
   document.querySelectorAll(".track-row").forEach((row) => {
-    const isCurrent = trackId && row.dataset.trackId === trackId;
+    const rowGame = row.dataset.gameId || null;
+    const isCurrent =
+      !!tid &&
+      row.dataset.trackId === tid &&
+      (!rowGame || !gameId || rowGame === gameId);
     row.classList.toggle("playing", !!isCurrent);
 
     if (!isCurrent) {
@@ -10852,7 +10865,10 @@ function markPlayingTrack(trackId) {
     const kind = row.dataset.kind;
     let isCurrent = false;
     if (kind === "track") {
-      isCurrent = !!(trackId && row.dataset.trackId === trackId);
+      isCurrent =
+        !!tid &&
+        row.dataset.trackId === tid &&
+        (!row.dataset.gameId || !gameId || row.dataset.gameId === gameId);
     } else if (kind === "game") {
       isCurrent =
         state.queueIndex >= 0 &&
