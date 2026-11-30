@@ -11,7 +11,7 @@ const supabase =
     : null;
 
 /** Bump this every time you deploy so Settings shows you’re on the build you think. */
-const APP_VERSION = '30.11.26, fix ios try 2';
+const APP_VERSION = '30.11.26, try fix ios #3';
 
 let LIBRARY = [];
 /** Movies / shows / standalone songs (merged into LIBRARY with .kind). */
@@ -1860,9 +1860,9 @@ function getSilentShieldEl() {
 }
 
 async function startSilentShield() {
-  // All devices: near-silent loop so Media Session / auto-advance stay alive for Web Audio.
-  // Skip when HTMLAudio is already the main output (stream/m4a).
-  if (useMediaEl) return;
+  // Always keep a near-silent HTMLAudio loop alive.
+  // On iOS, first background of a media-only session kills the track unless
+  // this (or a prior BFSTM) has already held the audio session open.
   ensurePlaybackAudioSession();
   const el = getSilentShieldEl();
   try {
@@ -1905,9 +1905,8 @@ function startBgSessionKeepAlive() {
       navigator.mediaSession.playbackState = "playing";
     } catch (_) {}
     // Silence element often gets paused by iOS on lock — restart it
-    if (!useMediaEl) {
-      startSilentShield();
-    } else if (mediaEl) {
+    startSilentShield().catch(() => {});
+    if (useMediaEl && mediaEl) {
       try {
         if (audioCtx && audioCtx.state === "running") {
           audioCtx.suspend().catch(() => {});
@@ -1916,7 +1915,6 @@ function startBgSessionKeepAlive() {
       try {
         mediaEl.volume = effectiveVolume();
       } catch (_) {}
-      // Always nudge play — first hide often pauses without setting paused immediately
       mediaEl.play().catch(() => {});
     }
     try {
@@ -3094,8 +3092,8 @@ async function playMediaUrl(url, track, offsetSec = 0) {
   syncKawarpPlayback();
   bindMediaSession();
   updateMediaSession();
-  // iOS: a running AudioContext ducks/stops HTMLAudio on first background.
-  // Media path does not need Web Audio — suspend it while streaming.
+  // Warm iOS audio session the same way BFSTM does (before first leave)
+  startSilentShield().catch(() => {});
   try {
     if (audioCtx && audioCtx.state === "running") {
       audioCtx.suspend().catch(() => {});
@@ -3334,7 +3332,7 @@ async function playMediaUrlStreamLoop(url, track, offsetSec = 0) {
   markPlayingTrack(getCurrentTrackId());
   bindStreamProgress();
   syncKawarpPlayback();
-  // iOS: suspend Web Audio while HTMLAudio streams
+  startSilentShield().catch(() => {});
   try {
     if (audioCtx && audioCtx.state === "running") {
       audioCtx.suspend().catch(() => {});
@@ -4631,10 +4629,9 @@ async function init() {
         try {
           navigator.mediaSession.playbackState = "playing";
         } catch (_) {}
-        if (!useMediaEl) {
-          startSilentShield();
-        } else {
-          // Non-BFSTM: suspend Web Audio so iOS does not duck HTMLAudio on first hide
+        // Always hold the session with silent shield (fixes media-only first leave)
+        startSilentShield().catch(() => {});
+        if (useMediaEl) {
           try {
             if (audioCtx && audioCtx.state === "running") {
               audioCtx.suspend().catch(() => {});
@@ -4646,7 +4643,6 @@ async function init() {
             try {
               cur.volume = effectiveVolume();
             } catch (_) {}
-            // Always re-call play() on hide — first background is when iOS pauses it
             cur.play().catch(() => {});
           }
         }
