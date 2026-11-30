@@ -35,6 +35,18 @@
           "xLoops": false
         },
         {
+          "id": "when_ginny_kissed_harry",
+          "title": "When Ginny Kissed Harry",
+          "album": "Harry Potter and the Half-Blood Prince",
+          "short": "HP & The Half-Blood Prince",
+          "fullscreenName": "Harry Potter and the Half-Blood Prince",
+          "cover": "Assets/Movies/HarryPotter/AlbumCovers/Harry Potter And The Halfblood... Cover.jpg",
+          "file": "Assets/Movies/HarryPotter/Tracks/When Ginny Kissed Harry.opus",
+          "fileIos": "Assets/Movies/HarryPotter/Tracks/When Ginny Kissed Harry.m4a",
+          "duration": 0,
+          "xLoops": false
+        },
+        {
           "id": "hp_harry_in_winter",
           "title": "Harry in Winter",
           "album": "Harry Potter and the Half-Blood Prince",
@@ -172,6 +184,18 @@
       "xLoops": false
     },
     {
+      "id": "st_a_kiss",
+      "title": "A Kiss",
+      "album": "Stranger Things",
+      "short": "Stranger Things",
+      "fullscreenName": "Stranger Things",
+      "cover": "Assets/Shows/StrangerThings/AlbumCovers/ST Season1.jpg",
+      "file": "Assets/Shows/StrangerThings/Tracks/A Kiss.opus",
+      "fileIos": "Assets/Shows/StrangerThings/Tracks/A Kiss.m4a",
+      "duration": 85.035,
+      "xLoops": false
+    },
+    {
       "id": "st_coffee_contemplation",
       "title": "Coffee & Contemplation",
       "album": "Stranger Things",
@@ -268,6 +292,18 @@
       "xLoops": false
     },
     {
+      "id": "st_hiiiiiiiii",
+      "title": "Hiiiiiiiii",
+      "album": "Stranger Things 4",
+      "short": "Stranger Things 4",
+      "fullscreenName": "Stranger Things 4",
+      "cover": "Assets/Shows/StrangerThings/AlbumCovers/ST Season4.jpg",
+      "file": "Assets/Shows/StrangerThings/Tracks/Hiiiiiiiii.opus",
+      "fileIos": "Assets/Shows/StrangerThings/Tracks/Hiiiiiiiii.m4a",
+      "duration": 158.357,
+      "xLoops": false
+    },
+    {
       "id": "st_elevens_theme",
       "title": "Eleven's Theme",
       "album": "Stranger Things: The Orchestral Cues",
@@ -289,18 +325,6 @@
       "file": "Assets/Shows/StrangerThings/Tracks/Letter To Willy.opus",
       "fileIos": "Assets/Shows/StrangerThings/Tracks/Letter to Willy.m4a",
       "duration": 227.349,
-      "xLoops": false
-    },
-    {
-      "id": "st_hiiiiiiiii",
-      "title": "Hiiiiiiiii",
-      "album": "Stranger Things 4",
-      "short": "Stranger Things 4",
-      "fullscreenName": "Stranger Things 4",
-      "cover": "Assets/Shows/StrangerThings/AlbumCovers/ST Season4.jpg",
-      "file": "Assets/Shows/StrangerThings/Tracks/Hiiiiiiiii.opus",
-      "fileIos": "Assets/Shows/StrangerThings/Tracks/Hiiiiiiiii.m4a",
-      "duration": 158.357,
       "xLoops": false
     },
     {
@@ -328,6 +352,18 @@
       "xLoops": false
     },
     {
+      "id": "st_another_crawl",
+      "title": "Another Crawl",
+      "album": "Stranger Things 5",
+      "short": "Stranger Things 5",
+      "fullscreenName": "Stranger Things 5",
+      "cover": "Assets/Shows/StrangerThings/AlbumCovers/ST Season5.jfif",
+      "file": "Assets/Shows/StrangerThings/Tracks/Another Crawl.opus",
+      "fileIos": "Assets/Shows/StrangerThings/Tracks/Another Crawl.m4a",
+      "duration": 158.656,
+      "xLoops": false
+    },
+    {
       "id": "st_sisters",
       "title": "Sisters",
       "album": "Stranger Things 5",
@@ -340,15 +376,15 @@
       "xLoops": false
     },
     {
-      "id": "st_another_crawl",
-      "title": "Another Crawl",
+      "id": "st_siege_dimension_x",
+      "title": "Siege in Dimension X",
       "album": "Stranger Things 5",
       "short": "Stranger Things 5",
       "fullscreenName": "Stranger Things 5",
       "cover": "Assets/Shows/StrangerThings/AlbumCovers/ST Season5.jfif",
-      "file": "Assets/Shows/StrangerThings/Tracks/Another Crawl.opus",
-      "fileIos": "Assets/Shows/StrangerThings/Tracks/Another Crawl.m4a",
-      "duration": 158.656,
+      "file": "Assets/Shows/StrangerThings/Tracks/Siege in Dimension X.opus",
+      "fileIos": "Assets/Shows/StrangerThings/Tracks/Siege in Dimension X.m4a",
+      "duration": 72.043,
       "xLoops": false
     },
     {
@@ -373,30 +409,6 @@
       "file": "Assets/Shows/StrangerThings/Tracks/The FIrst I love You.opus",
       "fileIos": "Assets/Shows/StrangerThings/Tracks/The FIrst I love You.m4a",
       "duration": 146.176,
-      "xLoops": false
-    },
-    {
-      "id": "st_a_kiss",
-      "title": "A Kiss",
-      "album": "Stranger Things",
-      "short": "Stranger Things",
-      "fullscreenName": "Stranger Things",
-      "cover": "Assets/Shows/StrangerThings/AlbumCovers/ST Season1.jpg",
-      "file": "Assets/Shows/StrangerThings/Tracks/A Kiss.opus",
-      "fileIos": "Assets/Shows/StrangerThings/Tracks/A Kiss.m4a",
-      "duration": 85.035,
-      "xLoops": false
-    },
-    {
-      "id": "st_siege_dimension_x",
-      "title": "Siege in Dimension X",
-      "album": "Stranger Things 5",
-      "short": "Stranger Things 5",
-      "fullscreenName": "Stranger Things 5",
-      "cover": "Assets/Shows/StrangerThings/AlbumCovers/ST Season5.jfif",
-      "file": "Assets/Shows/StrangerThings/Tracks/Siege in Dimension X.opus",
-      "fileIos": "Assets/Shows/StrangerThings/Tracks/Siege in Dimension X.m4a",
-      "duration": 72.043,
       "xLoops": false
     },
     {
@@ -518,6 +530,144 @@
         "album": "Hogwarts Legacy",
         "short": "Hogwarts Legacy",
         "fullscreenName": "Hogwarts Legacy",
+        "xLoops": false
+      }
+    ]
+  },
+  {
+    "id": "st_max_holly_camazotz_long",
+    "kind": "song",
+    "title": "Max & Holly Escape from Camazotz",
+    "album": "Stranger Things 5",
+    "short": "Stranger Things 5",
+    "fullscreenName": "Stranger Things 5",
+    "cover": "Assets/OtherSongs/AlbumCovers/Max and Holly.jpg",
+    "tracks": [
+      {
+        "id": "main",
+        "title": "Max & Holly Escape from Camazotz",
+        "file": "Assets/OtherSongs/Songs/Max & Holly Escape from Camazotz.opus",
+        "fileIos": "Assets/OtherSongs/Songs/Max & Holly Escape from Camazotz.m4a",
+        "duration": 321.195,
+        "cover": "Assets/OtherSongs/AlbumCovers/Max and Holly.jpg",
+        "album": "Stranger Things 5",
+        "short": "Stranger Things 5",
+        "fullscreenName": "Stranger Things 5",
+        "xLoops": false
+      }
+    ]
+  },
+  {
+    "id": "outside_the_realm",
+    "kind": "song",
+    "title": "Outside the Realm",
+    "album": "There Came an Echo",
+    "short": "There Came an Echo",
+    "fullscreenName": "There Came an Echo",
+    "cover": "Assets/OtherSongs/AlbumCovers/There Came an Echo.jpg",
+    "tracks": [
+      {
+        "id": "main",
+        "title": "Outside the Realm",
+        "file": "Assets/OtherSongs/Songs/Outside the Realm.opus",
+        "fileIos": "Assets/OtherSongs/Songs/Outside the Realm.m4a",
+        "duration": 208.981,
+        "cover": "Assets/OtherSongs/AlbumCovers/There Came an Echo.jpg",
+        "album": "There Came an Echo",
+        "short": "There Came an Echo",
+        "fullscreenName": "There Came an Echo",
+        "xLoops": false
+      }
+    ]
+  },
+  {
+    "id": "when_its_cold_id_like_to_die",
+    "kind": "song",
+    "title": "When It's Cold I'd Like to Die",
+    "album": "Moby",
+    "short": "Moby",
+    "fullscreenName": "Moby",
+    "cover": "Assets/OtherSongs/AlbumCovers/Everything Is Wrong - Moby.jpg",
+    "tracks": [
+      {
+        "id": "main",
+        "title": "When It's Cold I'd Like to Die",
+        "file": "Assets/OtherSongs/Songs/When It's Cold I'd Like to Die.opus",
+        "fileIos": "Assets/OtherSongs/Songs/When It's Cold I'd Like to Die.m4a",
+        "duration": 254.016,
+        "cover": "Assets/OtherSongs/AlbumCovers/Everything Is Wrong - Moby.jpg",
+        "album": "Moby",
+        "short": "Moby",
+        "fullscreenName": "Moby",
+        "xLoops": false
+      }
+    ]
+  },
+  {
+    "id": "space_song",
+    "kind": "song",
+    "title": "Space Song",
+    "album": "Beach House",
+    "short": "Beach House",
+    "fullscreenName": "Beach House",
+    "cover": "Assets/OtherSongs/AlbumCovers/depression cherry - beach house.jpg",
+    "tracks": [
+      {
+        "id": "main",
+        "title": "Space Song",
+        "file": "Assets/OtherSongs/Songs/Space Song.opus",
+        "fileIos": "Assets/OtherSongs/Songs/Space Song.m4a",
+        "duration": 320.469,
+        "cover": "Assets/OtherSongs/AlbumCovers/depression cherry - beach house.jpg",
+        "album": "Beach House",
+        "short": "Beach House",
+        "fullscreenName": "Beach House",
+        "xLoops": false
+      }
+    ]
+  },
+  {
+    "id": "hate_that_i_made_you_love_me",
+    "kind": "song",
+    "title": "hate that i made you love me",
+    "album": "Ariana Grande",
+    "short": "Ariana Grande",
+    "fullscreenName": "Ariana Grande",
+    "cover": "Assets/OtherSongs/AlbumCovers/Petal - Ariana Grande.jpg",
+    "tracks": [
+      {
+        "id": "main",
+        "title": "hate that i made you love me",
+        "file": "Assets/OtherSongs/Songs/hate that i made you love me.opus",
+        "fileIos": "Assets/OtherSongs/Songs/hate that i made you love me.m4a",
+        "duration": 197.952,
+        "cover": "Assets/OtherSongs/AlbumCovers/Petal - Ariana Grande.jpg",
+        "album": "Ariana Grande",
+        "short": "Ariana Grande",
+        "fullscreenName": "Ariana Grande",
+        "xLoops": false
+      }
+    ]
+  },
+  {
+    "id": "save_your_tears_bonus",
+    "kind": "song",
+    "title": "Save Your Tears ((Remix) Bonus Track)",
+    "album": "The Weeknd, Ariana Grande",
+    "short": "The Weeknd",
+    "fullscreenName": "The Weeknd, Ariana Grande",
+    "cover": "Assets/OtherSongs/AlbumCovers/Save Your Tears (Bonus).jfif",
+    "tracks": [
+      {
+        "id": "main",
+        "title": "Save Your Tears ((Remix) Bonus Track)",
+        "file": "Assets/OtherSongs/Songs/Save Your Tears ((Remix) Bonus Track).opus",
+        "fileIos": "Assets/OtherSongs/Songs/Save Your Tears ((Remix) Bonus Track).m4a",
+        "duration": 191.019,
+        "cover": "Assets/OtherSongs/AlbumCovers/Save Your Tears (Bonus).jfif",
+        "album": "The Weeknd, Ariana Grande",
+        "short": "The Weeknd",
+        "fullscreenName": "The Weeknd, Ariana Grande",
         "xLoops": false
       }
     ]

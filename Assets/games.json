@@ -980,6 +980,27 @@
   },
 
   {
+    "id": "silenthill2remake",
+    "title": "Silent Hill 2 Remake",
+    "short": "Silent Hill 2 2024",
+    "fullscreenName": "Silent Hill 2 Remake",
+    "composer": "Akira Yamaoka",
+    "console": "ps5",
+    "franchise": "",
+    "cover": "Assets/Games/SilentHill2Remake/AlbumCover/SH2 Remake.jpg",
+    "tracks": [
+      {
+        "id": "oot-credits",
+        "title": "Credits",
+        "file": "Assets/Games/SilentHill2Remake/Tracks/Credits.opus",
+        "fileIos": "Assets/Games/SilentHill2Remake/Tracks/Credits.m4a",
+        "duration": 0,
+        "xLoops": false
+      }
+    ]
+  },
+
+  {
     "id": "mariobroswonder",
     "title": "Super Mario Bros. Wonder",
     "short": "Mario Bros. Wonder",
@@ -4198,6 +4219,27 @@
         "file": "Assets/Games/SuperMarioGalaxy2/Tracks/The Luma and the Hat.bfstm",
         "duration": 56.942,
         "xLoops": true
+      }
+    ]
+  },
+
+  {
+    "id": "silenthill2",
+    "title": "Silent Hill 2",
+    "short": "Silent Hill 2",
+    "fullscreenName": "Silent Hill 2",
+    "composer": "Akira Yamaoka",
+    "console": "ps2",
+    "franchise": "",
+    "cover": "Assets/Games/SilentHill2/AlbumCover/SH2.jpg",
+    "tracks": [
+      {
+        "id": "oot-credits",
+        "title": "Credits",
+        "file": "Assets/Games/SilentHill2/Tracks/Credits.opus",
+        "fileIos": "Assets/Games/SilentHill2/Tracks/Credits.m4a",
+        "duration": 0,
+        "xLoops": false
       }
     ]
   },

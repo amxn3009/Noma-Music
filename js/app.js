@@ -19,7 +19,7 @@ let OTHER_RAW = { movies: [], shows: [], songs: [] };
 let otherViewTab = "movies"; // "movies" | "shows" | "songs"
 let otherLocalQuery = "";
 
-const DEV_DURATION_TOOL = false; // true only when scanning
+const DEV_DURATION_TOOL = true; // true only when scanning
 
 const state = {
   currentGame: null,
@@ -1390,6 +1390,11 @@ const CONSOLE_META = {
     id: "gamecube",
     label: "GameCube",
     logo: "Assets/Filter/Console/GameCube_Logo.png",
+  },
+  ps2: {
+    id: "ps2",
+    label: "PlayStation 2",
+    logo: "Assets/Filter/Console/PS2_Logo.webp",
   },
   n64: {
     id: "n64",
