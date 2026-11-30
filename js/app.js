@@ -11,7 +11,7 @@ const supabase =
     : null;
 
 /** Bump this every time you deploy so Settings shows you’re on the build you think. */
-const APP_VERSION = '29.11.26, Added Other Tab and some Contents (BIG update!) + improved sleep timer, added ST and Fluch der Karibik!';
+const APP_VERSION = '30.11.26, test to fix ios';
 
 let LIBRARY = [];
 /** Movies / shows / standalone songs (merged into LIBRARY with .kind). */
@@ -1907,8 +1907,11 @@ function startBgSessionKeepAlive() {
     // Silence element often gets paused by iOS on lock — restart it
     if (!useMediaEl) {
       startSilentShield();
-    } else if (mediaEl && mediaEl.paused) {
-      mediaEl.play().catch(() => {});
+    } else if (mediaEl) {
+      try {
+        mediaEl.volume = effectiveVolume();
+      } catch (_) {}
+      if (mediaEl.paused) mediaEl.play().catch(() => {});
     }
     try {
       updateMediaSession();
@@ -3019,37 +3022,52 @@ async function playMediaUrl(url, track, offsetSec = 0) {
 
   try {
     setTrackGainForPlay(track, null);
-    // Start muted — setting full volume in the same tick as play() crackles on m4a/ogg
+    const target = effectiveVolume();
+    const bg = document.visibilityState !== "visible";
+    // Foreground: start muted then restore (avoids m4a/ogg crackle).
+    // Background: timers are throttled — set full volume immediately or the
+    // next track dies / "fades" after a few seconds on iPad.
     try {
-      mediaEl.volume = 0;
+      mediaEl.volume = bg ? target : 0;
     } catch (_) {}
     await mediaEl.play();
     mediaEl.dataset.unlocked = "1";
-    // One delayed volume set after the decoder is actually outputting
-    const target = effectiveVolume();
-    setTimeout(() => {
-      if (!useMediaEl || mediaEl !== getPersistentMedia()) return;
-      if (!state.playing) return;
+    if (!bg) {
+      setTimeout(() => {
+        if (!useMediaEl || mediaEl !== getPersistentMedia()) return;
+        if (!state.playing) return;
+        try {
+          mediaEl.volume = target;
+        } catch (_) {}
+      }, 45);
+    } else {
       try {
         mediaEl.volume = target;
       } catch (_) {}
-    }, 45);
+    }
   } catch (err) {
     if (err && (err.name === "NotAllowedError" || err.name === "AbortError")) {
       await resumeAudio();
       try {
+        const target = effectiveVolume();
+        const bg = document.visibilityState !== "visible";
         try {
-          mediaEl.volume = 0;
+          mediaEl.volume = bg ? target : 0;
         } catch (_) {}
         await mediaEl.play();
         mediaEl.dataset.unlocked = "1";
-        const target = effectiveVolume();
-        setTimeout(() => {
-          if (!useMediaEl || !state.playing) return;
+        if (!bg) {
+          setTimeout(() => {
+            if (!useMediaEl || !state.playing) return;
+            try {
+              mediaEl.volume = target;
+            } catch (_) {}
+          }, 45);
+        } else {
           try {
             mediaEl.volume = target;
           } catch (_) {}
-        }, 45);
+        }
       } catch (err2) {
         console.warn("[Noma] media play blocked:", err2);
         state.playing = false;
@@ -4582,11 +4600,10 @@ async function init() {
     }
   });
   mountDurationDevTool();
-   document.addEventListener("visibilitychange", () => {
+  document.addEventListener("visibilitychange", () => {
     if (document.visibilityState !== "visible") {
       // Do NOT freeze soft-end timers — on iOS the gain ramp keeps running in
-      // background; if we clear timeouts, finishTransition only runs on return
-      // (late transition bar + delayed next track).
+      // background; if we clear timeouts, finishTransition only runs on return.
       syncSoftEndFromClock();
       try {
         kawarp?.stop();
@@ -4595,34 +4612,53 @@ async function init() {
         try {
           navigator.mediaSession.playbackState = "playing";
         } catch (_) {}
-        if (!useMediaEl) startSilentShield();
+        if (!useMediaEl) {
+          startSilentShield();
+        } else {
+          // Non-BFSTM: force full volume + play — never leave muted/paused in bg
+          const cur =
+            (typeof activeMedia === "function" && activeMedia()) || mediaEl;
+          if (cur) {
+            try {
+              cur.volume = effectiveVolume();
+            } catch (_) {}
+            if (cur.paused) {
+              cur.play().catch(() => {});
+            }
+          }
+        }
         startBgSessionKeepAlive();
       }
-      // Listening stats: stamp / flush on hide (before return)
+      // Listening stats: stamp / flush on hide
       if (state.playing && listenClock.trackKey) {
         flushListenTime({ force: true });
         listenClock.lastTs = Date.now();
       }
 
-      // keep current song; drop the rest
-    const curUrl = state.queue[state.queueIndex]?.track
-      ? getTrackUrl(state.queue[state.queueIndex].track)
-      : null;
-    for (const url of [...decodeCache.keys()]) {
-      if (url !== curUrl) decodeCache.delete(url);
-    }
+      // keep current song; drop the rest of decode cache
+      const curUrl = state.queue[state.queueIndex]?.track
+        ? getTrackUrl(state.queue[state.queueIndex].track)
+        : null;
+      for (const url of [...decodeCache.keys()]) {
+        if (url !== curUrl) decodeCache.delete(url);
+      }
       return;
     }
 
     // ── Foreground ──
     clearBgSessionKeepAlive();
     ensurePlaybackAudioSession();
-    // Resume audio context first so currentTime is live again
+    // Resume / recreate audio context (teardown may have closed it)
+    if (!audioCtx || audioCtx.state === "closed") {
+      try {
+        audioCtx = null;
+        ensureAudioContext();
+      } catch (_) {}
+    }
     if (audioCtx && audioCtx.state === "suspended") {
       audioCtx.resume().catch(() => {});
     }
     syncSoftEndFromClock();
-    // Only re-arm if soft-end is still in the future (not already finished)
     if (
       state.playing &&
       !useMediaEl &&
@@ -4638,22 +4674,20 @@ async function init() {
       updatePlayerUI();
     }
 
-    // Listening stats: credit whole background stretch on show
+    // Listening stats
     if (state.playing && listenClock.trackKey) {
       flushListenTime({ force: true });
       listenClock.lastTs = Date.now();
       startListenHeartbeat();
     }
 
-    // App was killed / reloaded while audio was "ghosting": force idle UI + session
     if (!state.playing) {
       if (state.queueIndex < 0) {
-        clearMediaSessionHard(); // nothing loaded: wipe the lock screen entry
+        clearMediaSessionHard();
       } else {
-        bindMediaSession(); // paused with a song loaded: keys must still resume it
+        bindMediaSession();
         updateMediaSession();
       }
-      // If silence or a stream element is still running, hard-stop it
       stopSilentShield();
       try {
         if (persistentMediaEl && !useMediaEl) {
@@ -4663,8 +4697,22 @@ async function init() {
     } else {
       if (!useMediaEl && decodedBuffer) startSilentShield();
       if (useMediaEl && mediaEl) {
-        const cur = (typeof activeMedia === "function" && activeMedia()) || mediaEl;
-        if (cur && cur.paused) cur.play().catch(() => {});
+        const cur =
+          (typeof activeMedia === "function" && activeMedia()) || mediaEl;
+        if (cur) {
+          try {
+            cur.volume = effectiveVolume();
+          } catch (_) {}
+          if (cur.paused) {
+            cur.play().catch((err) => {
+              // Autoplay blocked after kill — UI stays "playing"; fix desync
+              console.warn("[Noma] media resume on show failed", err);
+              state.playing = false;
+              document.body.classList.remove("is-playing");
+              updatePlayerUI();
+            });
+          }
+        }
       }
       if (decodedBuffer && !scrubbing) updateProgressUI();
       if (useMediaEl) {
@@ -4673,20 +4721,39 @@ async function init() {
       }
       bindMediaSession();
       updateMediaSession();
+      try {
+        navigator.mediaSession.playbackState = "playing";
+      } catch (_) {}
     }
 
     syncKawarpPlayback();
   });
 
-  // Kill only on real leave (swipe away / close tab) — not on lock
-  window.addEventListener("pagehide", () => {
+  // pagehide fires on iOS app-switch AND real close. Full teardown here was
+  // killing non-BFSTM (fade/stop) and leaving BFSTM dead until double-tap.
+  // Only tear down when the page is NOT entering bfcache (persisted).
+  window.addEventListener("pagehide", (e) => {
+    if (e && e.persisted) return; // app switch / lock path on some iOS versions
+    // Still avoid hard kill while we believe audio should keep running
+    if (state.playing) {
+      // Soft: flush stats only — do NOT destroy media/AudioContext
+      try {
+        if (listenClock.trackKey) flushListenTime({ force: true });
+      } catch (_) {}
+      return;
+    }
     teardownOnAppKill();
   });
   window.addEventListener("beforeunload", () => {
     teardownOnAppKill();
   });
+  // freeze = Chrome lifecycle, not "app killed" — never full teardown
   document.addEventListener("freeze", () => {
-    teardownOnAppKill();
+    try {
+      if (state.playing && listenClock.trackKey) {
+        flushListenTime({ force: true });
+      }
+    } catch (_) {}
   });
   if (Array.isArray(userLib.libraryAlbums) && LIBRARY.length) {
     const before = userLib.libraryAlbums.length;
@@ -10919,6 +10986,28 @@ async function togglePlay() {
   if (state.playing) {
     if (useMediaEl && mediaEl) {
       const cur = activeMedia() || mediaEl;
+      // Desync after background: state.playing but element already paused → resume
+      if (cur && cur.paused) {
+        try {
+          cur.volume = effectiveVolume();
+          await cur.play();
+          document.body.classList.add("is-playing");
+          updatePlayerUI();
+          if (mediaA && mediaB) bindStreamProgress();
+          else updateMediaProgress();
+          try {
+            navigator.mediaSession.playbackState = "playing";
+          } catch (_) {}
+          bindMediaSession();
+          updateMediaSession();
+        } catch (err) {
+          console.warn("[Noma] media desync resume failed", err);
+          state.playing = false;
+          document.body.classList.remove("is-playing");
+          updatePlayerUI();
+        }
+        return;
+      }
       pauseOffset = cur.currentTime || 0;
       if (mediaRaf) {
         cancelAnimationFrame(mediaRaf);
