@@ -11,7 +11,7 @@ const supabase =
     : null;
 
 /** Bump this every time you deploy so Settings shows you’re on the build you think. */
-const APP_VERSION = '30.11.26, try fix ios #3';
+const APP_VERSION = '30.11.26, fixed many bugs, still need to fix the windows media session tho, added new songs';
 
 let LIBRARY = [];
 /** Movies / shows / standalone songs (merged into LIBRARY with .kind). */
@@ -1394,7 +1394,7 @@ const CONSOLE_META = {
   ps2: {
     id: "ps2",
     label: "PlayStation 2",
-    logo: "Assets/Filter/Console/PS2_Logo.webp",
+    logo: "Assets/Filter/Console/PS2_Logo.png",
   },
   n64: {
     id: "n64",
@@ -1621,6 +1621,10 @@ let transitionProgress = 0; // seconds into the fade when paused
 let lastLoopCycle = -1; // -1 = still in first playthrough (before any wrap)
 let forceFullLoop = false; // true when track has LoopFromStoE
 let scrubbing = false;
+let mediaSeekGuardUntil = 0; // block auto-loop wrap right after a seek
+/** URLs that can't HTML-seek — always use AudioBuffer for seeks. */
+const mediaSeekFailedUrls = new Set();
+let mediaSeekFallbackBusy = false;
 let queueDragging = false; // true while a queue row is being dragged
 let queueDragFrom = -1; // index of the row being dragged, or -1
 let playGen = 0; // invalidates in-flight playCurrent when skipping
@@ -1748,34 +1752,34 @@ function setAmbientBackground(url, { force = false } = {}) {
   if (!force && key === lastBgUrl) return;
   lastBgUrl = key;
 
-  // CSS fallback updates immediately (sync)
   if (bgLayer) {
     bgLayer.style.backgroundImage = `url("${src}")`;
   }
 
-  // Kawarp: fire-and-forget so BFSTM decode never blocks the cover swap
   if (settings.bgMode === "kawarp" && kawarp && kawarpReady) {
     const gen = ++bgLoadGen;
-    // Preload so GPU upload can start ASAP even under CPU load
-    const img = new Image();
-    img.decoding = "async";
-    img.onload = () => {
-      if (gen !== bgLoadGen) return;
-      Promise.resolve(kawarp.loadImage(src))
-        .then(() => {
-          if (gen !== bgLoadGen) return;
-          syncKawarpPlayback();
-        })
-        .catch((err) => console.warn("[Noma] Kawarp loadImage failed", err));
-    };
-    img.onerror = () => {
-      if (gen !== bgLoadGen) return;
-      Promise.resolve(kawarp.loadImage(src)).catch(() => {});
-    };
-    img.src = src;
-  }
+    // Hold start() through the whole crossfade (transitionDuration is 700ms)
+    kawarpTransitionUntil = performance.now() + 800;
+    try {
+      kawarp.start();
+    } catch (_) {}
 
-  syncKawarpPlayback();
+    Promise.resolve(kawarp.loadImage(src))
+      .then(() => {
+        if (gen !== bgLoadGen) return;
+        setTimeout(() => {
+          if (gen !== bgLoadGen) return;
+          kawarpTransitionUntil = 0;
+          syncKawarpPlayback();
+        }, 750);
+      })
+      .catch((err) => {
+        console.warn("[Noma] Kawarp loadImage failed", err);
+        kawarpTransitionUntil = 0;
+      });
+  } else {
+    syncKawarpPlayback();
+  }
 }
 
 function onBgResize() {
@@ -1785,18 +1789,22 @@ function onBgResize() {
 }
 
 /** Kawarp motion: run while playing OR idle (placeholder); freeze only when paused mid-track. */
+let kawarpTransitionUntil = 0;
+
 function syncKawarpPlayback() {
   if (!kawarp || !kawarpReady || settings.bgMode !== "kawarp") return;
 
   const idle = state.queueIndex < 0 || state.queue.length === 0;
+  const inTransition = performance.now() < kawarpTransitionUntil;
   const shouldRun =
-    document.visibilityState === "visible" && (state.playing || idle);
+    document.visibilityState === "visible" &&
+    (state.playing || idle || inTransition);
 
   try {
     if (shouldRun) {
       kawarp.start();
     } else {
-      kawarp.stop(); // paused with a track loaded — freeze last frame
+      kawarp.stop(); // paused mid-track — freeze (never during cover crossfade)
     }
   } catch (_) {}
 }
@@ -2770,54 +2778,267 @@ function getPlaybackPosition() {
   return loopStart + (afterEnd % loopLen);
 }
 
+/** True when the media element can seek to `pos` (byte-range / index available). */
+function mediaCanSeekTo(el, pos) {
+  if (!el) return false;
+  try {
+    const s = el.seekable;
+    if (!s || s.length === 0) return false;
+    for (let i = 0; i < s.length; i++) {
+      if (pos >= s.start(i) - 0.05 && pos <= s.end(i) + 0.05) return true;
+    }
+  } catch (_) {}
+  return false;
+}
+
+/**
+ * Last-resort seek for non-seekable opus/m4a: decode to AudioBuffer and play from offset.
+ * Only used when HTMLMediaElement seek fails.
+ */
+async function seekViaBufferFallback(item, pos) {
+  const track = item?.track;
+  if (!track) return false;
+  const url =
+    typeof getTrackUrl === "function" ? getTrackUrl(track) : track.file || "";
+  if (!url || typeof decodeWebAudio !== "function") return false;
+  if (mediaSeekFallbackBusy) return false;
+  mediaSeekFallbackBusy = true;
+
+  // Freeze UI at target so RAF can't paint the failed media time
+  if (typeof mediaSeekGuardUntil !== "undefined") {
+    mediaSeekGuardUntil = performance.now() + 8000;
+  }
+  pauseOffset = pos;
+  state.currentTime = pos;
+  if (typeof paintMediaProgress === "function") {
+    const durHint =
+      Number(track.duration) ||
+      state.duration ||
+      0;
+    paintMediaProgress(pos, durHint);
+  }
+
+  // Kill the non-seekable element so it doesn't audibly snap back to 0
+  try {
+    if (mediaEl) {
+      try {
+        mediaEl.pause();
+      } catch (_) {}
+    }
+    if (typeof stopStreamPair === "function") stopStreamPair();
+    if (typeof hardPausePersistentMedia === "function") {
+      hardPausePersistentMedia();
+    }
+  } catch (_) {}
+
+  try {
+    const audioBuffer = await decodeWebAudio(url);
+    // User may have skipped away while decoding
+    const stillSame =
+      state.queue[state.queueIndex]?.track === track ||
+      state.queue[state.queueIndex]?.track?.id === track.id;
+    if (!stillSame) {
+      mediaSeekFallbackBusy = false;
+      return false;
+    }
+
+    mediaSeekFailedUrls.add(url);
+
+    decodedBuffer = audioBuffer;
+    sampleRate = audioBuffer.sampleRate;
+    forceFullLoop = !!track.LoopFromStoE;
+    if (forceFullLoop) {
+      loopStartSample = 0;
+    } else if (Number.isFinite(track.loopStart) && track.loopStart > 0) {
+      loopStartSample = Math.floor(track.loopStart * sampleRate);
+    } else {
+      loopStartSample = 0;
+    }
+
+    try {
+      if (typeof stopMediaEl === "function") stopMediaEl();
+    } catch (_) {}
+    useMediaEl = false;
+    mediaEl = null;
+
+    state.duration =
+      Number.isFinite(track.duration) && track.duration > 0
+        ? track.duration
+        : audioBuffer.duration;
+
+    const safe = Math.max(
+      0,
+      Math.min(pos, Math.max(0, state.duration - 0.05))
+    );
+    pauseOffset = safe;
+    state.currentTime = safe;
+
+    if (state.playing) {
+      playBuffer(decodedBuffer, safe);
+    } else {
+      const fill = $("#progress-fill");
+      if (fill && state.duration > 0) {
+        fill.style.width = `${(safe / state.duration) * 100}%`;
+      }
+      const tCur = $("#time-current");
+      if (tCur) tCur.textContent = formatTime(safe);
+    }
+
+    if (typeof mediaSeekGuardUntil !== "undefined") {
+      mediaSeekGuardUntil = performance.now() + 300;
+    }
+    return true;
+  } catch (err) {
+    console.warn("[Noma] buffer seek fallback failed", url, err);
+    return false;
+  } finally {
+    mediaSeekFallbackBusy = false;
+  }
+}
+
 function seekToSeconds(sec) {
   if (transitioning) {
     if (typeof cancelTransition === "function") cancelTransition(true);
   }
   lastLoopCycle = -1;
 
+  const raw = Number(sec);
+  if (!Number.isFinite(raw)) return;
+
   const item = state.queue[state.queueIndex];
-  const duration = useMediaEl && mediaEl
-    ? resolveMediaDuration(mediaEl, item?.track)
-    : (decodedBuffer?.duration || state.duration || 0);
-  if (!(duration > 0) && !Number.isFinite(sec)) return;
 
-  const safeEnd = duration > 0 ? Math.max(0, duration - 0.05) : Number(sec) || 0;
-  const pos = Math.max(0, Math.min(Number(sec) || 0, safeEnd));
+  let curMedia = null;
+  if (useMediaEl) {
+    curMedia =
+      (typeof activeMedia === "function" ? activeMedia() : null) ||
+      mediaEl ||
+      (typeof getPersistentMedia === "function" ? getPersistentMedia() : null);
+  }
 
-  if (useMediaEl && mediaEl) {
-    const cur = (typeof activeMedia === "function" ? activeMedia() : null) || mediaEl;
-    cur.currentTime = pos;
+  let duration = 0;
+  if (curMedia) {
+    duration = resolveMediaDuration(curMedia, item?.track);
+  } else {
+    duration = decodedBuffer?.duration || state.duration || 0;
+  }
+  if (!(duration > 0)) {
+    const fromJson = Number(item?.track?.duration);
+    if (Number.isFinite(fromJson) && fromJson > 0) duration = fromJson;
+    else if (Number.isFinite(state.duration) && state.duration > 0) {
+      duration = state.duration;
+    }
+  }
+
+  const safeEnd = duration > 0 ? Math.max(0, duration - 0.05) : raw;
+  const pos = Math.max(0, Math.min(raw, safeEnd));
+
+  if (typeof mediaSeekGuardUntil !== "undefined") {
+    mediaSeekGuardUntil = performance.now() + 600;
+  }
+
+  // ── HTML media path ──
+  if (useMediaEl && curMedia) {
+    mediaEl = curMedia;
+    useMediaEl = true;
+
+    const trackUrl =
+      typeof getTrackUrl === "function"
+        ? getTrackUrl(item?.track)
+        : item?.track?.file || "";
+
+    // Already known non-seekable → buffer path, no media snap-back
+    if (trackUrl && mediaSeekFailedUrls.has(trackUrl)) {
+      if (typeof paintMediaProgress === "function") {
+        paintMediaProgress(pos, duration);
+      }
+      seekViaBufferFallback(item, pos).then((ok) => {
+        if (ok && typeof updateMediaSession === "function") updateMediaSession();
+      });
+      if (typeof updateMediaSession === "function") updateMediaSession();
+      lyricsUserScrollUntil = 0;
+      lastLyricsPlaybackT = 0;
+      lyricsActiveIndex = -2;
+      if (document.body.classList.contains("fs-lyrics-open")) {
+        updateFsLyricsHighlight(true);
+      }
+      return;
+    }
+
+    const needsHardSeek = pos > 0.35 && !mediaCanSeekTo(curMedia, pos);
+
+    const applyMediaSeek = () => {
+      try {
+        curMedia.currentTime = pos;
+      } catch (e) {
+        console.warn("[Noma] media seek failed", e);
+      }
+    };
+
+    applyMediaSeek();
     pauseOffset = pos;
     state.currentTime = pos;
-    if (mediaA && mediaB) {
-      const other = typeof standbyMedia === "function" ? standbyMedia() : null;
-      if (other) {
-        other.currentTime = mediaForceFullLoop ? 0 : mediaLoopStart;
-        other.volume = 0;
-      }
+    if (duration > 0) state.duration = duration;
+
+    if (typeof paintMediaProgress === "function") {
+      paintMediaProgress(pos, duration);
+    } else {
+      const fill = $("#progress-fill");
+      if (fill && duration > 0) fill.style.width = `${(pos / duration) * 100}%`;
+      const tCur = $("#time-current");
+      if (tCur) tCur.textContent = formatTime(pos);
+    }
+
+    // Don't call play() if already playing (restarts at 0 on some engines)
+    if (state.playing && curMedia.paused) {
+      const p = curMedia.play?.();
+      if (p && typeof p.catch === "function") p.catch(() => {});
     }
     if (state.playing) {
-      cur.play().catch(() => {});
       if (mediaA && mediaB) bindStreamProgress();
       else if (typeof updateMediaProgress === "function") updateMediaProgress();
     }
+
+    // Verify seek stuck; if not (or not seekable), fall back to AudioBuffer
+    const verify = () => {
+      const nowT = Number(curMedia.currentTime) || 0;
+      const failed = needsHardSeek || (pos > 0.5 && Math.abs(nowT - pos) > 1.25);
+      if (!failed) return;
+      if (!item?.track) return;
+      // fire-and-forget async fallback
+      seekViaBufferFallback(item, pos).then((ok) => {
+        if (ok && typeof updateMediaSession === "function") updateMediaSession();
+      });
+    };
+
+    const onSeeked = () => {
+      curMedia.removeEventListener("seeked", onSeeked);
+      verify();
+    };
+    curMedia.addEventListener("seeked", onSeeked);
+    setTimeout(() => {
+      curMedia.removeEventListener("seeked", onSeeked);
+      verify();
+    }, 350);
   } else if (decodedBuffer) {
+    // ── BFSTM / already-buffered path ──
     if (state.playing) {
       playBuffer(decodedBuffer, pos);
     } else {
       pauseOffset = pos;
       state.currentTime = pos;
     }
+    const fill = $("#progress-fill");
+    if (fill && duration > 0) fill.style.width = `${(pos / duration) * 100}%`;
+    const tCur = $("#time-current");
+    if (tCur) tCur.textContent = formatTime(pos);
   } else {
     pauseOffset = pos;
     state.currentTime = pos;
+    const fill = $("#progress-fill");
+    if (fill && duration > 0) fill.style.width = `${(pos / duration) * 100}%`;
+    const tCur = $("#time-current");
+    if (tCur) tCur.textContent = formatTime(pos);
   }
-
-  const fill = $("#progress-fill");
-  if (fill && duration > 0) fill.style.width = `${(pos / duration) * 100}%`;
-  const tCur = $("#time-current");
-  if (tCur) tCur.textContent = formatTime(pos);
 
   if (typeof updateMediaSession === "function") updateMediaSession();
 
@@ -2844,6 +3065,16 @@ function updateMediaProgress() {
   const item = state.queue[state.queueIndex];
   const duration = resolveMediaDuration(mediaEl, item?.track);
   let t = mediaEl.currentTime || 0;
+
+  // Don't auto-wrap to 0 while a user seek is in flight
+  if (typeof mediaSeekGuardUntil !== "undefined" && performance.now() < mediaSeekGuardUntil) {
+    paintMediaProgress(t, duration);
+    if (state.playing) {
+      mediaRaf = requestAnimationFrame(updateMediaProgress);
+      maybeUpdateMediaSessionPosition();
+    }
+    return;
+  }
 
     if (
     state.playing &&
@@ -3094,6 +3325,25 @@ async function playMediaUrl(url, track, offsetSec = 0) {
   updatePlayerUI();
   markPlayingTrack(getCurrentTrackId());
   updateMediaProgress();
+    // Warm AudioBuffer in background if this file looks non-seekable
+  try {
+    const warmUrl = mediaEl?.src || url;
+    if (
+      warmUrl &&
+      !mediaSeekFailedUrls.has(warmUrl) &&
+      typeof decodeWebAudio === "function"
+    ) {
+      const maybeWarm = () => {
+        try {
+          const s = mediaEl?.seekable;
+          if (s && s.length > 0 && s.end(s.length - 1) > 1) return;
+          mediaSeekFailedUrls.add(warmUrl);
+          decodeWebAudio(warmUrl).catch(() => {});
+        } catch (_) {}
+      };
+      setTimeout(maybeWarm, 400);
+    }
+  } catch (_) {}
   syncKawarpPlayback();
   bindMediaSession();
   updateMediaSession();
@@ -3198,6 +3448,12 @@ function bindStreamProgress() {
     const item = state.queue[state.queueIndex];
     const duration = resolveMediaDuration(cur, item?.track);
     let t = cur.currentTime || 0;
+
+    if (performance.now() < mediaSeekGuardUntil) {
+      paintMediaProgress(t, duration);
+      if (state.playing) mediaRaf = requestAnimationFrame(tick);
+      return;
+    }
 
     // handoff ~120ms before end
     const canLoop =
@@ -4820,6 +5076,17 @@ function gameCardHtml(g) {
     ? g.title || track0?.title || g.short || g.id
     : g.short || g.title || "";
 
+  // Order: games → "N Titel · Composer" | songs → "Album · 3:21"
+  const metaParts = [];
+  if (standalone) {
+    if (subLabel) metaParts.push(subLabel);
+    metaParts.push(durLabel);
+  } else {
+    metaParts.push(durLabel);
+    if (subLabel) metaParts.push(subLabel);
+  }
+  const meta = metaParts.join(" · ");
+
   return `
     <article class="game-card${standalone ? " is-standalone-song" : ""}" data-id="${escapeHtml(g.id)}"${standalone ? ' data-standalone="1"' : ""}>
       <div class="game-card-art">
@@ -4834,7 +5101,7 @@ function gameCardHtml(g) {
       </div>
       <div class="card-body">
         <h3>${escapeHtml(title)}</h3>
-        <p class="game-card-meta">${escapeHtml(subLabel)}${subLabel && standalone ? " · " : ""}${standalone ? escapeHtml(durLabel) : escapeHtml(durLabel)}${!standalone && subLabel ? ` · ${escapeHtml(subLabel)}` : ""}</p>
+        <p class="game-card-meta">${escapeHtml(meta)}</p>
       </div>
     </article>`;
 }
@@ -5247,11 +5514,13 @@ function renderOther(opts = {}) {
     </section>`;
   bindGameCardInteractions(browse);
   bindPressMinHold(browse);
+  // Andere is vertical grid — never use horizontal scroll/fades
   browse.querySelectorAll(".games-row-scroll").forEach((el) => {
-    const needsX = el.scrollWidth > el.clientWidth + 2;
-    el.classList.toggle("needs-x-scroll", needsX);
-    if (needsX) bindScrollFadeX?.(el);
+    el.classList.remove("needs-x-scroll");
+    el.style.removeProperty("--fade-left");
+    el.style.removeProperty("--fade-right");
   });
+  if (typeof bindScrollFadeY === "function") bindScrollFadeY(browse);
   if (opts.animate) {
     animateGamesRowsEnter(browse);
   }
@@ -10713,13 +10982,13 @@ async function playCurrent() {
   const _fsT = $("#fs-title");
   if (_fsT) _fsT.textContent = track.title;
   $("#fs-game").textContent = albumLine;
-  setAmbientBackground(coverUrl); // non-blocking; starts Kawarp immediately
+  setAmbientBackground(coverUrl, { force: true }); // start Kawarp NOW
 
   document.body.classList.add("is-playing");
   markPlayingTrack(track.id);
 
-  // Yield frames only while visible — rAF is suspended in background and would
-  // stall nextTrack → playCurrent until the app is opened again.
+  // Let Kawarp paint its crossfade BEFORE decode steals the main thread.
+  // (Cover img is cheap; Kawarp needs real frames — BFSTM decode blocked them → snap.)
   if (document.visibilityState === "visible") {
     await new Promise((r) => {
       let done = false;
@@ -10728,9 +10997,13 @@ async function playCurrent() {
         done = true;
         r();
       };
-      requestAnimationFrame(() => requestAnimationFrame(finish));
-      // Safety: never block more than ~50ms even if rAF is delayed
-      setTimeout(finish, 50);
+      // 2 frames to kick loadImage, then ~120ms for transition to be visible
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          setTimeout(finish, 120);
+        });
+      });
+      setTimeout(finish, 200); // hard cap
     });
     if (gen !== playGen) return;
   }
@@ -14082,6 +14355,7 @@ function bindAllScrollFades() {
         ".track-list-scroll",
         ".games-cat-scroll",
         "#games-browse",
+        "#other-browse",
         "#global-search-results",
         "#lib-browse",
         ".queue-list",
@@ -14864,9 +15138,19 @@ function bindPlayerChrome() {
   }
 
   function currentDuration() {
-    if (useMediaEl && mediaEl) {
+    if (useMediaEl) {
+      const cur =
+        (typeof activeMedia === "function" ? activeMedia() : null) || mediaEl;
       const item = state.queue[state.queueIndex];
-      return resolveMediaDuration(mediaEl, item?.track);
+      let d = cur ? resolveMediaDuration(cur, item?.track) : 0;
+      if (!(d > 0)) {
+        const fromJson = Number(item?.track?.duration);
+        if (Number.isFinite(fromJson) && fromJson > 0) d = fromJson;
+        else if (Number.isFinite(state.duration) && state.duration > 0) {
+          d = state.duration;
+        }
+      }
+      return d;
     }
     return decodedBuffer?.duration || state.duration || 0;
   }
@@ -14882,7 +15166,10 @@ function bindPlayerChrome() {
 
   bar.addEventListener("pointerdown", (e) => {
     if (transitioning) return;
-    if (!decodedBuffer && !(useMediaEl && mediaEl)) return;
+    const hasMedia =
+      useMediaEl &&
+      ((typeof activeMedia === "function" && activeMedia()) || mediaEl);
+    if (!decodedBuffer && !hasMedia) return;
     scrubbing = true;
     document.body.classList.add("is-scrubbing");
     try {

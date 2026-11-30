@@ -6830,6 +6830,7 @@ body.fs-open .noma-toast {
 .track-list-scroll,
 .games-cat-scroll,
 #games-browse,
+#other-browse,
 #global-search-results,
 #lib-browse,
 .queue-list,
@@ -9076,10 +9077,15 @@ body.fs-closing-layout .fs-cover {
 }
 
 
-/* Always paint over the games list — never let it peek through */
+/* Transparent so Kawarp shows through the album/playlist view */
 #game-detail.game-detail,
 #game-detail.tab-panel,
 .game-detail {
+  background: transparent;
+}
+
+/* Only while album→album rewrite: block the list underneath */
+#game-detail.is-album-swapping {
   background: var(--bg);
 }
 
@@ -9141,6 +9147,35 @@ body.fs-closing-layout .fs-cover {
   -webkit-overflow-scrolling: touch;
   margin-bottom: calc(var(--player-h) + env(safe-area-inset-bottom, 0px));
   padding-bottom: 48px;
+}
+
+/* Andere: vertical grid instead of horizontal games-row */
+#other-browse .games-row {
+  margin: 0;
+}
+#other-browse .games-row-scroll {
+  overflow-x: hidden !important;
+  overflow-y: visible !important;
+  padding: 0 0 8px;
+  scroll-snap-type: none;
+  touch-action: pan-y;
+  mask-image: none !important;
+  -webkit-mask-image: none !important;
+}
+#other-browse .games-row-track {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 16px;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+}
+#other-browse .games-row-track .game-card {
+  width: 100%;
+  max-width: none;
+  flex-shrink: 1;
+  scroll-snap-align: none;
+  margin: 0 !important;
 }
 
 .game-card.is-standalone-song .card-hover-play,
