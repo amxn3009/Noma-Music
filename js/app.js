@@ -11,7 +11,7 @@ const supabase =
     : null;
 
 /** Bump this every time you deploy so Settings shows you’re on the build you think. */
-const APP_VERSION = '30.11.26, test to fix ios';
+const APP_VERSION = '30.11.26, fix ios try 2';
 
 let LIBRARY = [];
 /** Movies / shows / standalone songs (merged into LIBRARY with .kind). */
@@ -1909,9 +1909,15 @@ function startBgSessionKeepAlive() {
       startSilentShield();
     } else if (mediaEl) {
       try {
+        if (audioCtx && audioCtx.state === "running") {
+          audioCtx.suspend().catch(() => {});
+        }
+      } catch (_) {}
+      try {
         mediaEl.volume = effectiveVolume();
       } catch (_) {}
-      if (mediaEl.paused) mediaEl.play().catch(() => {});
+      // Always nudge play — first hide often pauses without setting paused immediately
+      mediaEl.play().catch(() => {});
     }
     try {
       updateMediaSession();
@@ -3088,6 +3094,13 @@ async function playMediaUrl(url, track, offsetSec = 0) {
   syncKawarpPlayback();
   bindMediaSession();
   updateMediaSession();
+  // iOS: a running AudioContext ducks/stops HTMLAudio on first background.
+  // Media path does not need Web Audio — suspend it while streaming.
+  try {
+    if (audioCtx && audioCtx.state === "running") {
+      audioCtx.suspend().catch(() => {});
+    }
+  } catch (_) {}
 }
 
 /** Prefer JSON duration; fall back to element when finite. */
@@ -3321,6 +3334,12 @@ async function playMediaUrlStreamLoop(url, track, offsetSec = 0) {
   markPlayingTrack(getCurrentTrackId());
   bindStreamProgress();
   syncKawarpPlayback();
+  // iOS: suspend Web Audio while HTMLAudio streams
+  try {
+    if (audioCtx && audioCtx.state === "running") {
+      audioCtx.suspend().catch(() => {});
+    }
+  } catch (_) {}
 }
 
 function updateProgressUI() {
@@ -4615,16 +4634,20 @@ async function init() {
         if (!useMediaEl) {
           startSilentShield();
         } else {
-          // Non-BFSTM: force full volume + play — never leave muted/paused in bg
+          // Non-BFSTM: suspend Web Audio so iOS does not duck HTMLAudio on first hide
+          try {
+            if (audioCtx && audioCtx.state === "running") {
+              audioCtx.suspend().catch(() => {});
+            }
+          } catch (_) {}
           const cur =
             (typeof activeMedia === "function" && activeMedia()) || mediaEl;
           if (cur) {
             try {
               cur.volume = effectiveVolume();
             } catch (_) {}
-            if (cur.paused) {
-              cur.play().catch(() => {});
-            }
+            // Always re-call play() on hide — first background is when iOS pauses it
+            cur.play().catch(() => {});
           }
         }
         startBgSessionKeepAlive();
@@ -4704,21 +4727,33 @@ async function init() {
             cur.volume = effectiveVolume();
           } catch (_) {}
           if (cur.paused) {
-            cur.play().catch((err) => {
-              // Autoplay blocked after kill — UI stays "playing"; fix desync
-              console.warn("[Noma] media resume on show failed", err);
-              state.playing = false;
-              document.body.classList.remove("is-playing");
-              updatePlayerUI();
-            });
+            // Try resume without gesture (often fails on iOS after background)
+            cur
+              .play()
+              .then(() => {
+                // play() can resolve while still paused on iOS — verify
+                if (cur.paused) {
+                  state.playing = false;
+                  document.body.classList.remove("is-playing");
+                  updatePlayerUI();
+                } else {
+                  if (mediaA && mediaB) bindStreamProgress();
+                  else updateMediaProgress();
+                }
+              })
+              .catch(() => {
+                // No gesture → show Play so the next tap is a real resume
+                state.playing = false;
+                document.body.classList.remove("is-playing");
+                updatePlayerUI();
+              });
+          } else {
+            if (mediaA && mediaB) bindStreamProgress();
+            else updateMediaProgress();
           }
         }
       }
       if (decodedBuffer && !scrubbing) updateProgressUI();
-      if (useMediaEl) {
-        if (mediaA && mediaB) bindStreamProgress();
-        else updateMediaProgress();
-      }
       bindMediaSession();
       updateMediaSession();
       try {
@@ -10989,8 +11024,17 @@ async function togglePlay() {
       // Desync after background: state.playing but element already paused → resume
       if (cur && cur.paused) {
         try {
+          ensurePlaybackAudioSession();
           cur.volume = effectiveVolume();
           await cur.play();
+          // iOS can resolve play() while still paused — treat as failure
+          if (cur.paused) {
+            state.playing = false;
+            document.body.classList.remove("is-playing");
+            updatePlayerUI();
+            return;
+          }
+          state.playing = true;
           document.body.classList.add("is-playing");
           updatePlayerUI();
           if (mediaA && mediaB) bindStreamProgress();
@@ -11000,6 +11044,11 @@ async function togglePlay() {
           } catch (_) {}
           bindMediaSession();
           updateMediaSession();
+          try {
+            if (audioCtx && audioCtx.state === "running") {
+              audioCtx.suspend().catch(() => {});
+            }
+          } catch (_) {}
         } catch (err) {
           console.warn("[Noma] media desync resume failed", err);
           state.playing = false;
