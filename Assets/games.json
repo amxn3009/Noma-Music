@@ -994,7 +994,7 @@
         "title": "Theme of Laura II",
         "file": "Assets/Games/SilentHill2Remake/Tracks/Theme Of Laura II.opus",
         "fileIos": "Assets/Games/SilentHill2Remake/Tracks/Theme Of Laura II.m4a",
-        "duration": 0,
+        "duration": 240.427,
         "xLoops": false
       },
       {
@@ -1002,7 +1002,7 @@
         "title": "Mary's Letter",
         "file": "Assets/Games/SilentHill2Remake/Tracks/Mary's Letter.opus",
         "fileIos": "Assets/Games/SilentHill2Remake/Tracks/Mary's Letter.m4a",
-        "duration": 0,
+        "duration": 115.328,
         "xLoops": false
       },
       {
@@ -1010,7 +1010,7 @@
         "title": "True (2024)",
         "file": "Assets/Games/SilentHill2Remake/Tracks/True (2024).opus",
         "fileIos": "Assets/Games/SilentHill2Remake/Tracks/True (2024).m4a",
-        "duration": 0,
+        "duration": 241.813,
         "xLoops": false
       },
       {
@@ -1018,7 +1018,7 @@
         "title": "Theme of Laura (Repetition)",
         "file": "Assets/Games/SilentHill2Remake/Tracks/Theme Of Laura (Repetition).opus",
         "fileIos": "Assets/Games/SilentHill2Remake/Tracks/Theme Of Laura (Repetition).m4a",
-        "duration": 0,
+        "duration": 110.443,
         "xLoops": false
       },
       {
@@ -1026,7 +1026,7 @@
         "title": "Savage Crusade",
         "file": "Assets/Games/SilentHill2Remake/Tracks/Savage Crusade.opus",
         "fileIos": "Assets/Games/SilentHill2Remake/Tracks/Savage Crusade.m4a",
-        "duration": 0,
+        "duration": 127.189,
         "xLoops": false
       },
       {
@@ -1034,7 +1034,7 @@
         "title": "Promise (Pragma Version)",
         "file": "Assets/Games/SilentHill2Remake/Tracks/Promise (Pragma Version).opus",
         "fileIos": "Assets/Games/SilentHill2Remake/Tracks/Promise (Pragma Version).m4a",
-        "duration": 0,
+        "duration": 289.92,
         "xLoops": false
       }
     ]
@@ -4278,7 +4278,7 @@
         "title": "Promise (Reprise)",
         "file": "Assets/Games/SilentHill2/Tracks/Promise (Reprise).opus",
         "fileIos": "Assets/Games/SilentHill2/Tracks/Promise (Reprise).m4a",
-        "duration": 0,
+        "duration": 104.981,
         "xLoops": false
       },
       {
@@ -4286,7 +4286,7 @@
         "title": "White Noiz",
         "file": "Assets/Games/SilentHill2/Tracks/White Noiz.opus",
         "fileIos": "Assets/Games/SilentHill2/Tracks/White Noiz.m4a",
-        "duration": 0,
+        "duration": 83.904,
         "xLoops": false
       },
       {
@@ -4294,7 +4294,7 @@
         "title": "Forest",
         "file": "Assets/Games/SilentHill2/Tracks/Forest.opus",
         "fileIos": "Assets/Games/SilentHill2/Tracks/Forest.m4a",
-        "duration": 0,
+        "duration": 103.659,
         "xLoops": false
       },
       {
@@ -4302,7 +4302,7 @@
         "title": "The Day of Night",
         "file": "Assets/Games/SilentHill2/Tracks/The Day Of Night.opus",
         "fileIos": "Assets/Games/SilentHill2/Tracks/The Day Of Night.m4a",
-        "duration": 0,
+        "duration": 97.429,
         "xLoops": false
       },
       {
@@ -4310,7 +4310,7 @@
         "title": "A World of Madness",
         "file": "Assets/Games/SilentHill2/Tracks/A World Of Madness.opus",
         "fileIos": "Assets/Games/SilentHill2/Tracks/A World Of Madness.m4a",
-        "duration": 0,
+        "duration": 107.179,
         "xLoops": false
       }
     ]

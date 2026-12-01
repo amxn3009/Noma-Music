@@ -11,7 +11,7 @@ const supabase =
     : null;
 
 /** Bump this every time you deploy so Settings shows you’re on the build you think. */
-const APP_VERSION = '30.11.26, fixed many bugs, still need to fix the windows media session tho, added new songs';
+const APP_VERSION = '1.12.26, fixed media controls';
 
 let LIBRARY = [];
 /** Movies / shows / standalone songs (merged into LIBRARY with .kind). */
@@ -1889,6 +1889,24 @@ async function startSilentShield() {
   } catch (_) {}
 }
 
+/** Same as startSilentShield but el.play() is started in THIS turn (Media Session gesture). */
+function kickSilentShieldSync() {
+  ensurePlaybackAudioSession();
+  const el = getSilentShieldEl();
+  try {
+    const url = silentWavUri();
+    if (el.src !== url) {
+      el.src = url;
+      el.loop = true;
+    }
+    el.volume = 0.001;
+    // Do not await — must run inside the Media Session / click stack
+    return el.play();
+  } catch (_) {
+    return Promise.resolve();
+  }
+}
+
 function stopSilentShield() {
   if (!silentShieldEl) return;
   try {
@@ -1920,6 +1938,11 @@ function startBgSessionKeepAlive() {
     // Silence element often gets paused by iOS on lock — restart it
     startSilentShield().catch(() => {});
     if (useMediaEl && mediaEl) {
+      // Only nudge if we still believe we're playing AND element is alive
+      if (!state.playing) {
+        clearBgSessionKeepAlive();
+        return;
+      }
       try {
         if (audioCtx && audioCtx.state === "running") {
           audioCtx.suspend().catch(() => {});
@@ -1928,7 +1951,12 @@ function startBgSessionKeepAlive() {
       try {
         mediaEl.volume = effectiveVolume();
       } catch (_) {}
-      mediaEl.play().catch(() => {});
+      // Don't call play() if user paused via Media Session (state.playing false already cleared above)
+      if (!mediaEl.paused) {
+        // already running — just re-assert session
+      } else if (state.playing) {
+        mediaEl.play().catch(() => {});
+      }
     }
     try {
       updateMediaSession();
@@ -3349,11 +3377,7 @@ async function playMediaUrl(url, track, offsetSec = 0) {
   updateMediaSession();
   // Warm iOS audio session the same way BFSTM does (before first leave)
   startSilentShield().catch(() => {});
-  try {
-    if (audioCtx && audioCtx.state === "running") {
-      audioCtx.suspend().catch(() => {});
-    }
-  } catch (_) {}
+  // keep AudioContext running for later BFSTM / Media Session resume
 }
 
 /** Prefer JSON duration; fall back to element when finite. */
@@ -3594,11 +3618,9 @@ async function playMediaUrlStreamLoop(url, track, offsetSec = 0) {
   bindStreamProgress();
   syncKawarpPlayback();
   startSilentShield().catch(() => {});
-  try {
-    if (audioCtx && audioCtx.state === "running") {
-      audioCtx.suspend().catch(() => {});
-    }
-  } catch (_) {}
+  // Do NOT suspend AudioContext here — it breaks BFSTM Media Session resume
+  // after a stream track (resume() needs a user gesture; SMTC play is too late
+  // if the context was left suspended). BFSTM sources are already stopped.
 }
 
 function updateProgressUI() {
@@ -3848,6 +3870,7 @@ function playBuffer(audioBuffer, offsetSeconds = 0) {
     }, (timeToFadeStart + Math.max(0, fadeSec)) * 1000 + 40);
   }
 
+  useMediaEl = false;
   state.playing = true;
   if (document.visibilityState !== "visible") startBgSessionKeepAlive();
   document.body.classList.add("is-playing");
@@ -11295,53 +11318,19 @@ async function togglePlay() {
   if (state.playing) {
     if (useMediaEl && mediaEl) {
       const cur = activeMedia() || mediaEl;
-      // Desync after background: state.playing but element already paused → resume
-      if (cur && cur.paused) {
-        try {
-          ensurePlaybackAudioSession();
-          cur.volume = effectiveVolume();
-          await cur.play();
-          // iOS can resolve play() while still paused — treat as failure
-          if (cur.paused) {
-            state.playing = false;
-            document.body.classList.remove("is-playing");
-            updatePlayerUI();
-            return;
-          }
-          state.playing = true;
-          document.body.classList.add("is-playing");
-          updatePlayerUI();
-          if (mediaA && mediaB) bindStreamProgress();
-          else updateMediaProgress();
-          try {
-            navigator.mediaSession.playbackState = "playing";
-          } catch (_) {}
-          bindMediaSession();
-          updateMediaSession();
-          try {
-            if (audioCtx && audioCtx.state === "running") {
-              audioCtx.suspend().catch(() => {});
-            }
-          } catch (_) {}
-        } catch (err) {
-          console.warn("[Noma] media desync resume failed", err);
-          state.playing = false;
-          document.body.classList.remove("is-playing");
-          updatePlayerUI();
-        }
-        return;
-      }
-      pauseOffset = cur.currentTime || 0;
+      // Always pause when we think we're playing.
+      // Do NOT auto-resume here: Media Session often pauses the element first,
+      // then fires "pause" with state.playing=true + el.paused → old desync path
+      // would call play() and flip the OS icon back to "playing".
+      pauseOffset = cur ? cur.currentTime || 0 : pauseOffset;
       if (mediaRaf) {
         cancelAnimationFrame(mediaRaf);
         mediaRaf = null;
       }
-      // Cancel any in-flight volume ramp
       mediaVolRampGen++;
 
-      // Native pause — volume ramps on HTMLAudio crackle; BFSTM uses GainNode instead
       try {
-        cur.pause();
+        cur?.pause();
       } catch (_) {}
       if (mediaA && mediaA !== cur) {
         try {
@@ -11353,15 +11342,17 @@ async function togglePlay() {
           mediaB.pause();
         } catch (_) {}
       }
-      // Keep target volume so resume is instant and clean
       try {
-        cur.volume = effectiveVolume();
+        if (cur) cur.volume = effectiveVolume();
       } catch (_) {}
+
+      // Stop near-silent keep-alive so the OS doesn't think audio is still active
+      stopSilentShield();
+      clearBgSessionKeepAlive();
 
       state.playing = false;
       document.body.classList.remove("is-playing");
       endListenSession();
-      clearBgSessionKeepAlive();
       markPlayingTrack(getCurrentTrackId());
       updatePlayerUI();
       syncKawarpPlayback();
@@ -11376,18 +11367,50 @@ async function togglePlay() {
     }
 
     if (transitioning && audioCtx) {
+      // Freeze outro progress + transport position BEFORE stopping the source
       transitionProgress = Math.max(0, audioCtx.currentTime - transitionStartedAt);
       pauseOffset = getPlaybackPosition();
+      clearSoftEndTimers();
       if (currentGain) {
         const now = audioCtx.currentTime;
         currentGain.gain.cancelScheduledValues(now);
         currentGain.gain.setValueAtTime(currentGain.gain.value, now);
       }
-      stopSource();
+      // Stop buffer source only — keep transitioning/transitionProgress for resume
+      if (currentSource) {
+        try {
+          currentSource.onended = null;
+          currentSource.stop();
+          currentSource.disconnect();
+        } catch (_) {}
+        currentSource = null;
+      }
+      if (currentGain) {
+        try {
+          currentGain.disconnect();
+        } catch (_) {}
+        currentGain = null;
+      }
+      if (animFrame) {
+        cancelAnimationFrame(animFrame);
+        animFrame = null;
+      }
+
       state.playing = false;
       document.body.classList.remove("is-playing");
       endListenSession();
       clearBgSessionKeepAlive();
+      // Same HTMLAudio kill as normal BFSTM pause (silence left after non-BFSTM)
+      stopSilentShield();
+      hardPausePersistentMedia();
+      try {
+        if (mediaEl && mediaEl !== persistentMediaEl) mediaEl.pause();
+      } catch (_) {}
+      try {
+        mediaA?.pause();
+        mediaB?.pause();
+      } catch (_) {}
+
       markPlayingTrack(getCurrentTrackId());
       updatePlayerUI();
       syncKawarpPlayback();
@@ -11398,6 +11421,14 @@ async function togglePlay() {
       } catch (_) {}
       updateMediaSession();
       bindMediaSession();
+      const assertPaused = () => {
+        if (state.playing) return;
+        try {
+          navigator.mediaSession.playbackState = "paused";
+        } catch (_) {}
+      };
+      setTimeout(assertPaused, 250);
+      setTimeout(assertPaused, 1000);
       return;
     }
 
@@ -11441,7 +11472,18 @@ async function togglePlay() {
     document.body.classList.remove("is-playing");
     endListenSession();
     clearBgSessionKeepAlive();
+    // After a non-BFSTM track, stopSource({ keepMediaAlive: true }) left
+    // persistentMediaEl looping silence.m4a — Windows then flips the SMTC
+    // icon back to "playing" ~1s after pause. Kill every HTMLAudio on pause.
     stopSilentShield();
+    hardPausePersistentMedia();
+    try {
+      if (mediaEl && mediaEl !== persistentMediaEl) mediaEl.pause();
+    } catch (_) {}
+    try {
+      mediaA?.pause();
+      mediaB?.pause();
+    } catch (_) {}
     markPlayingTrack(getCurrentTrackId());
     updatePlayerUI();
     syncKawarpPlayback();
@@ -11451,7 +11493,17 @@ async function togglePlay() {
       }
     } catch (_) {}
     updateMediaSession();
-    bindMediaSession(); // re-attach play/pause after pause (iOS drops handlers)
+    bindMediaSession();
+
+    // Re-assert paused after the browser settles (HTMLAudio activity lag)
+    const assertPaused = () => {
+      if (state.playing) return;
+      try {
+        navigator.mediaSession.playbackState = "paused";
+      } catch (_) {}
+    };
+    setTimeout(assertPaused, 250);
+    setTimeout(assertPaused, 1000);
 
     setTimeout(() => {
       if (myPauseGen !== pauseStopGen) return;
@@ -11465,7 +11517,6 @@ async function togglePlay() {
       } catch (_) {}
       if (currentSource === src) currentSource = null;
       if (currentGain === g) currentGain = null;
-      // do NOT suspend, do NOT keepMediaAlive
     }, Math.ceil(CLICK_RAMP * 1000) + 8);
     return;
   }
@@ -11518,7 +11569,7 @@ async function togglePlay() {
   }
 
   if (transitioning && decodedBuffer) {
-    const sec = getTransitionSec();
+    const sec = Math.max(0.05, getTransitionSec());
     const already = Math.min(sec, Math.max(0, transitionProgress));
     const remaining = Math.max(0.05, sec - already);
 
@@ -11526,15 +11577,28 @@ async function togglePlay() {
 
     if (currentGain && audioCtx) {
       const now = audioCtx.currentTime;
-      const startGain = masterVolume * (1 - already / sec);
+      const startGain = effectiveVolume() * (1 - already / sec);
       currentGain.gain.cancelScheduledValues(now);
       currentGain.gain.setValueAtTime(Math.max(0, startGain), now);
       currentGain.gain.linearRampToValueAtTime(0, now + remaining);
       transitionStartedAt = now - already;
       transitioning = true;
       document.body.classList.add("is-transitioning");
+      clearSoftEndTimers();
+      softEndTimer = setTimeout(() => {
+        softEndTimer = null;
+        if (!state.playing) return;
+        finishTransition();
+      }, remaining * 1000 + 40);
     }
     updatePlayerUI();
+    try {
+      if ("mediaSession" in navigator) {
+        navigator.mediaSession.playbackState = "playing";
+      }
+    } catch (_) {}
+    updateMediaSession();
+    bindMediaSession();
     return;
   }
 
@@ -12263,8 +12327,7 @@ function bindMediaSession() {
       return;
     }
 
-    // Stream/m4a: must call play() in this turn — a nested async IIFE loses the
-    // Media Session activation on Windows, so resume never starts.
+    // ── Stream / m4a / opus: play() must stay in this gesture ──
     if (useMediaEl && mediaEl) {
       const cur = (typeof activeMedia === "function" && activeMedia()) || mediaEl;
       try {
@@ -12286,6 +12349,17 @@ function bindMediaSession() {
       }
 
       const afterPlay = () => {
+        const el = (typeof activeMedia === "function" && activeMedia()) || mediaEl;
+        if (el && el.paused) {
+          state.playing = false;
+          document.body.classList.remove("is-playing");
+          try {
+            navigator.mediaSession.playbackState = "paused";
+          } catch (_) {}
+          updatePlayerUI();
+          updateMediaSession();
+          return;
+        }
         state.playing = true;
         document.body.classList.add("is-playing");
         markPlayingTrack(getCurrentTrackId());
@@ -12293,6 +12367,7 @@ function bindMediaSession() {
         syncKawarpPlayback();
         if (mediaA && mediaB) bindStreamProgress();
         else updateMediaProgress();
+        startSilentShield().catch(() => {});
         try {
           navigator.mediaSession.playbackState = "playing";
         } catch (_) {}
@@ -12311,6 +12386,84 @@ function bindMediaSession() {
       return;
     }
 
+    // ── BFSTM / Web Audio ──
+    // Must resume + start inside this Media Session turn (togglePlay is async
+    // and loses the gesture after a stream track left the context suspended).
+    if (decodedBuffer && !useMediaEl) {
+      pauseStopGen++;
+      bufferCtxSuspended = false;
+      useMediaEl = false;
+      ensurePlaybackAudioSession();
+      kickSilentShieldSync();
+      try {
+        mediaEl?.pause();
+        mediaA?.pause();
+        mediaB?.pause();
+      } catch (_) {}
+
+      const ctx = ensureAudioContext();
+      const go = () => {
+        try {
+          // Mid-outro: restore fade from frozen transitionProgress (don't restart full track)
+          if (transitioning && decodedBuffer) {
+            const sec = Math.max(0.05, getTransitionSec());
+            const already = Math.min(sec, Math.max(0, transitionProgress));
+            const remaining = Math.max(0.05, sec - already);
+            playBuffer(decodedBuffer, pauseOffset);
+            if (currentGain && audioCtx) {
+              const now = audioCtx.currentTime;
+              const startGain = effectiveVolume() * (1 - already / sec);
+              currentGain.gain.cancelScheduledValues(now);
+              currentGain.gain.setValueAtTime(Math.max(0, startGain), now);
+              currentGain.gain.linearRampToValueAtTime(0, now + remaining);
+              transitionStartedAt = now - already;
+              transitioning = true;
+              document.body.classList.add("is-transitioning");
+              clearSoftEndTimers();
+              softEndTimer = setTimeout(() => {
+                softEndTimer = null;
+                if (!state.playing) return;
+                finishTransition();
+              }, remaining * 1000 + 40);
+            }
+            updatePlayerUI();
+          } else {
+            playBuffer(decodedBuffer, pauseOffset);
+          }
+        } catch (err) {
+          console.warn("[Noma] media session BFSTM playBuffer failed", err);
+          void togglePlay();
+          return;
+        }
+        try {
+          navigator.mediaSession.playbackState = "playing";
+        } catch (_) {}
+        updateMediaSession();
+        bindMediaSession();
+      };
+
+      // Always call resume() in this handler — no-op if already running
+      let resumeP;
+      try {
+        resumeP = ctx.resume();
+      } catch (_) {
+        resumeP = Promise.resolve();
+      }
+      if (resumeP && typeof resumeP.then === "function") {
+        resumeP.then(go).catch(() => {
+          try {
+            go();
+          } catch (_) {
+            void togglePlay();
+          }
+        });
+      } else {
+        go();
+      }
+      return;
+    }
+
+    // Fallback (no buffer yet)
     void togglePlay().then(() => {
       try {
         navigator.mediaSession.playbackState = "playing";
@@ -12321,6 +12474,7 @@ function bindMediaSession() {
   });
 
   set("pause", () => {
+    // OS may have paused HTMLAudio already; still force our paused state
     if (state.playing) {
       void togglePlay().then(() => {
         try {
@@ -12329,9 +12483,22 @@ function bindMediaSession() {
         updateMediaSession();
         bindMediaSession();
       });
-    } else {
-      updateMediaSession();
+      return;
     }
+    // Already paused in our state — still kill every HTMLAudio so SMTC
+    // doesn't flip back to "playing" (esp. after non-BFSTM → BFSTM).
+    try {
+      mediaEl?.pause();
+      mediaA?.pause();
+      mediaB?.pause();
+    } catch (_) {}
+    hardPausePersistentMedia();
+    stopSilentShield();
+    clearBgSessionKeepAlive();
+    try {
+      navigator.mediaSession.playbackState = "paused";
+    } catch (_) {}
+    updateMediaSession();
   });
 
   set("previoustrack", () => {
