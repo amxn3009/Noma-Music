@@ -1,4 +1,41 @@
 [
+
+  {
+  "id": "gta6",
+  "title": "Grand Theft Auto VI",
+  "short": "GTA 6",
+  "fullscreenName": "Grand Theft Auto VI",
+  "composer": "Various Artists",
+  "console": "ps5",
+  "franchise": "gta",
+  "cover": "Assets/Games/GTA6/AlbumCover/GTA 6.jpg",
+  "tracks": [
+      {
+        "id": "gta6-flower-in-a-hurricane",
+        "title": "Flower In A Hurricane (ft Tame Impala, SZA, King Gizzard & the Lizard Wizard)",
+        "file": "Assets/Games/GTA6/Tracks/Flower In A Hurricane (ft Tame Impala, SZA, King Gizzard & the Lizard Wizard).opus",
+        "fileIos": "Assets/Games/GTA6/Tracks/Flower In A Hurricane (ft Tame Impala, SZA, King Gizzard & the Lizard Wizard).m4a",
+        "xLoops": false,
+        "duration": 224.896
+      },
+      {
+        "id": "gta6-blood-in-your-eyes",
+        "title": "Blood In Your Eyes",
+        "file": "Assets/Games/GTA6/Tracks/Blood In Your Eyes.opus",
+        "fileIos": "Assets/Games/GTA6/Tracks/Blood In Your Eyes.m4a",
+        "xLoops": false,
+        "duration": 161.237
+      },
+      {
+        "id": "gta6-go-easy",
+        "title": "Go Easy",
+        "file": "Assets/Games/GTA6/Tracks/Go Easy.opus",
+        "fileIos": "Assets/Games/GTA6/Tracks/Go Easy.m4a",
+        "xLoops": false,
+        "duration": 191.509
+      }
+    ]
+  },
   
   {
     "id": "donkeykongbananza",

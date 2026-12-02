@@ -671,6 +671,78 @@
         "xLoops": false
       }
     ]
+  },
+
+  {
+  "id": "disparate_youth",
+  "kind": "song",
+  "title": "Disparate Youth",
+  "album": "Santigold",
+  "short": "Santigold",
+  "fullscreenName": "Santigold",
+  "cover": "Assets/OtherSongs/AlbumCovers/Disperate Youth - Santigold.jfif",
+  "tracks": [
+    {
+      "id": "main",
+      "title": "Disparate Youth",
+      "file": "Assets/OtherSongs/Songs/Disparate Youth.opus",
+      "fileIos": "Assets/OtherSongs/Songs/Disparate Youth.m4a",
+      "cover": "Assets/OtherSongs/AlbumCovers/Disperate Youth - Santigold.jfif",
+      "album": "Santigold",
+      "short": "Santigold",
+      "fullscreenName": "Santigold",
+      "xLoops": false,
+      "duration": 284.416
+    }
+  ]
+  },
+
+  {
+    "id": "fame_is_a_gun",
+    "kind": "song",
+    "title": "Fame is a Gun",
+    "album": "Addison Rae",
+    "short": "Addison Rae",
+    "fullscreenName": "Addison Rae",
+    "cover": "Assets/OtherSongs/AlbumCovers/Addison - Addison Rae.jfif",
+    "tracks": [
+      {
+        "id": "main",
+        "title": "Fame is a Gun",
+        "file": "Assets/OtherSongs/Songs/Fame is a Gun.opus",
+        "fileIos": "Assets/OtherSongs/Songs/Fame is a Gun.m4a",
+        "cover": "Assets/OtherSongs/AlbumCovers/Addison - Addison Rae.jfif",
+        "album": "Addison Rae",
+        "short": "Addison Rae",
+        "fullscreenName": "Addison Rae",
+        "xLoops": false,
+        "duration": 183.253
+      }
+    ]
+  },
+  
+  {
+    "id": "run_away_with_me",
+    "kind": "song",
+    "title": "Run Away With Me",
+    "album": "Carly Rae Jepsen",
+    "short": "Carly Rae Jepsen",
+    "fullscreenName": "Carly Rae Jepsen",
+    "cover": "Assets/OtherSongs/AlbumCovers/Emotion - Carly Rae Jepsen.jfif",
+    "tracks": [
+      {
+        "id": "main",
+        "title": "Run Away With Me",
+        "file": "Assets/OtherSongs/Songs/Run Away With Me.opus",
+        "fileIos": "Assets/OtherSongs/Songs/Run Away With Me.m4a",
+        "cover": "Assets/OtherSongs/AlbumCovers/Emotion - Carly Rae Jepsen.jfif",
+        "album": "Carly Rae Jepsen",
+        "short": "Carly Rae Jepsen",
+        "fullscreenName": "Carly Rae Jepsen",
+        "xLoops": false,
+        "duration": 251.328
+      }
+    ]
   }
 ]
 }

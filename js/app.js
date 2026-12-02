@@ -11,7 +11,7 @@ const supabase =
     : null;
 
 /** Bump this every time you deploy so Settings shows you’re on the build you think. */
-const APP_VERSION = '1.12.26, fixed media controls + polished lyrics for new songs.';
+const APP_VERSION = '2.12.26, no ease when starting a non bfstm, added gta 6 and more lyric songs.';
 
 let LIBRARY = [];
 /** Movies / shows / standalone songs (merged into LIBRARY with .kind). */
@@ -19,7 +19,7 @@ let OTHER_RAW = { movies: [], shows: [], songs: [] };
 let otherViewTab = "movies"; // "movies" | "shows" | "songs"
 let otherLocalQuery = "";
 
-const DEV_DURATION_TOOL = false; // true only when scanning
+const DEV_DURATION_TOOL = true; // true only when scanningf
 
 const state = {
   currentGame: null,
