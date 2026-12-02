@@ -5,7 +5,7 @@
   "title": "Grand Theft Auto VI",
   "short": "GTA 6",
   "fullscreenName": "Grand Theft Auto VI",
-  "composer": "Various Artists",
+  "composer": "Justice, Various Artists",
   "console": "ps5",
   "franchise": "gta",
   "cover": "Assets/Games/GTA6/AlbumCover/GTA 6.jpg",
@@ -20,7 +20,7 @@
       },
       {
         "id": "gta6-blood-in-your-eyes",
-        "title": "Blood In Your Eyes",
+        "title": "Blood In Your Eyes ft ",
         "file": "Assets/Games/GTA6/Tracks/Blood In Your Eyes.opus",
         "fileIos": "Assets/Games/GTA6/Tracks/Blood In Your Eyes.m4a",
         "xLoops": false,
