@@ -3291,51 +3291,22 @@ async function playMediaUrl(url, track, offsetSec = 0) {
   try {
     setTrackGainForPlay(track, null);
     const target = effectiveVolume();
-    const bg = document.visibilityState !== "visible";
-    // Foreground: start muted then restore (avoids m4a/ogg crackle).
-    // Background: timers are throttled — set full volume immediately or the
-    // next track dies / "fades" after a few seconds on iPad.
+    // Start at full volume immediately (no muted → ramp on begin)
     try {
-      mediaEl.volume = bg ? target : 0;
+      mediaEl.volume = target;
     } catch (_) {}
     await mediaEl.play();
     mediaEl.dataset.unlocked = "1";
-    if (!bg) {
-      setTimeout(() => {
-        if (!useMediaEl || mediaEl !== getPersistentMedia()) return;
-        if (!state.playing) return;
-        try {
-          mediaEl.volume = target;
-        } catch (_) {}
-      }, 45);
-    } else {
-      try {
-        mediaEl.volume = target;
-      } catch (_) {}
-    }
   } catch (err) {
     if (err && (err.name === "NotAllowedError" || err.name === "AbortError")) {
       await resumeAudio();
       try {
         const target = effectiveVolume();
-        const bg = document.visibilityState !== "visible";
         try {
-          mediaEl.volume = bg ? target : 0;
+          mediaEl.volume = target;
         } catch (_) {}
         await mediaEl.play();
         mediaEl.dataset.unlocked = "1";
-        if (!bg) {
-          setTimeout(() => {
-            if (!useMediaEl || !state.playing) return;
-            try {
-              mediaEl.volume = target;
-            } catch (_) {}
-          }, 45);
-        } else {
-          try {
-            mediaEl.volume = target;
-          } catch (_) {}
-        }
       } catch (err2) {
         console.warn("[Noma] media play blocked:", err2);
         state.playing = false;
@@ -3584,11 +3555,12 @@ async function playMediaUrlStreamLoop(url, track, offsetSec = 0) {
   const startAt = Math.max(0, Math.min(offsetSec, (state.duration || 1) - 0.05)); 
   mediaA.currentTime = startAt;
   setTrackGainForPlay(track, null);
+  const targetVol = effectiveVolume();
   try {
-    mediaA.volume = 0;
+    mediaA.volume = targetVol;
   } catch (_) {}
   mediaB.currentTime = mediaLoopStart;
-  mediaB.volume = 0;
+  mediaB.volume = 0; // inactive side stays silent until handoff
   pauseOffset = startAt;
 
   // natural end with no loop → next track
@@ -3602,14 +3574,6 @@ async function playMediaUrlStreamLoop(url, track, offsetSec = 0) {
   };
 
   await mediaA.play();
-  const targetVol = effectiveVolume();
-  setTimeout(() => {
-    if (!useMediaEl || !state.playing) return;
-    const cur = activeMedia() || mediaA;
-    try {
-      cur.volume = targetVol;
-    } catch (_) {}
-  }, 45);
 
   state.playing = true;
   document.body.classList.add("is-playing");

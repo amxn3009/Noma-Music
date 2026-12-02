@@ -1014,6 +1014,14 @@
         "xLoops": false
       },
       {
+        "id": "sh2r-blank-fairy",
+        "title": "Blank Fairy",
+        "file": "Assets/Games/SilentHill2Remake/Tracks/Blank Fairy.opus",
+        "fileIos": "Assets/Games/SilentHill2Remake/Tracks/Blank Fairy.m4a",
+        "duration": 43.243,
+        "xLoops": false
+      },
+      {
         "id": "sh2r-theme-of-laura-repetition",
         "title": "Theme of Laura (Repetition)",
         "file": "Assets/Games/SilentHill2Remake/Tracks/Theme Of Laura (Repetition).opus",
