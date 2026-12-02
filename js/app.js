@@ -19,7 +19,7 @@ let OTHER_RAW = { movies: [], shows: [], songs: [] };
 let otherViewTab = "movies"; // "movies" | "shows" | "songs"
 let otherLocalQuery = "";
 
-const DEV_DURATION_TOOL = true; // true only when scanningf
+const DEV_DURATION_TOOL = false; // true only when scanningf
 
 const state = {
   currentGame: null,
