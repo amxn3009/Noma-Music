@@ -11,7 +11,7 @@ const supabase =
     : null;
 
 /** Bump this every time you deploy so Settings shows you’re on the build you think. */
-const APP_VERSION = '6.12.26, added phone support (mostly) + media session fix android try #1';
+const APP_VERSION = '6.12.26, added phone support (mostly) + media session fix android try #2';
 
 let LIBRARY = [];
 /** Movies / shows / standalone songs (merged into LIBRARY with .kind). */
@@ -1950,7 +1950,10 @@ function startAndroidMediaBridge() {
   const bridge = ensureAndroidMediaBridge(ctx);
   if (!bridge) return;
   try {
-    bridge.el.volume = 1;
+    // Real sound comes from AudioContext.destination — keep this nearly silent
+    // so Media Session still sees a playing element without double audio / pitch drift.
+    bridge.el.muted = false;
+    bridge.el.volume = 0.001;
     if (bridge.el.paused) {
       const p = bridge.el.play();
       if (p && typeof p.catch === "function") p.catch(() => {});
@@ -1972,12 +1975,14 @@ async function startSilentShield() {
     // Android Media Session only surfaces when an HTMLMediaElement is actively playing.
     // BFSTM is Web Audio only — keep a near-silent looping element alive on Android.
     if (isAndroidDevice()) {
-      el.volume = 0.02;
-      if (!el.src) {
-        const silenceUrl = new URL("Assets/Audio/silence.m4a", location.href).href;
-        el.src = silenceUrl;
+      // Prefer data-URI silence (no network). Keep src stable — never reload on resume.
+      const url = silentWavUri();
+      if (el.src !== url) {
+        el.src = url;
         el.loop = true;
       }
+      el.muted = false;
+      el.volume = 0.05; // too low → Android often hides Media Session
     } else {
       el.volume = 0.001;
     }
@@ -3840,9 +3845,11 @@ function playBuffer(audioBuffer, offsetSeconds = 0) {
   currentGain = ctx.createGain();
   currentSource.connect(currentGain);
 
-  // Android: Media Session only tracks HTMLMediaElement playback.
-  // Pipe Web Audio → MediaStream → <audio> so lock-screen / notification work for BFSTM.
-  // Desktop / iOS: normal destination path.
+  // Always hear BFSTM from the AudioContext clock (correct speed, no reload).
+  currentGain.connect(ctx.destination);
+
+  // Android Media Session needs a playing HTMLMediaElement. Mirror a near-silent
+  // copy of the graph into a persistent <audio> — do not use it as the main output.
   if (isAndroidDevice()) {
     const bridge = ensureAndroidMediaBridge(ctx);
     if (bridge?.dest) {
@@ -3850,7 +3857,9 @@ function playBuffer(audioBuffer, offsetSeconds = 0) {
         currentGain.connect(bridge.dest);
       } catch (_) {}
       try {
-        bridge.el.volume = 1;
+        bridge.el.muted = false;
+        bridge.el.volume = 0.001;
+        // Never reassign srcObject here — element is created once in ensureAndroidMediaBridge
         const p = bridge.el.play();
         if (p && typeof p.then === "function") {
           p.then(() => {
@@ -3862,11 +3871,9 @@ function playBuffer(audioBuffer, offsetSeconds = 0) {
           }).catch(() => {});
         }
       } catch (_) {}
-    } else {
-      currentGain.connect(ctx.destination);
     }
-  } else {
-    currentGain.connect(ctx.destination);
+    // Backup keepalive (silent loop) if stream play() is blocked
+    startSilentShield().catch(() => {});
   }
 
   const now = ctx.currentTime;
