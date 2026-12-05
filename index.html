@@ -69,6 +69,12 @@
   </div>
 
   <div class="sleep-wrap">
+        <button id="btn-fs-queue-chip" class="settings-btn sleep-btn fs-queue-chip hidden" type="button"
+                title="Warteschlange" aria-label="Warteschlange" aria-pressed="false">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true">
+            <path d="M4 10h12v2H4zm0-4h12v2H4zm0 8h8v2H4zm10 0v6l5-3z"/>
+          </svg>
+        </button>
         <button id="btn-fs-lyrics" class="settings-btn sleep-btn fs-lyrics-btn hidden" type="button"
                 title="Lyrics" aria-label="Lyrics" aria-pressed="false" disabled>
           <img class="fs-lyrics-icon" src="Assets/MusicPlayer/microphone.svg" width="20" height="20" alt="" aria-hidden="true">
@@ -482,7 +488,40 @@
         <button id="btn-minimize" class="ctrl-btn hidden" title="Vollbild beenden">
           <img src="Assets/MusicPlayer/Minimize.png" alt="" class="ctrl-img">
         </button>
+      </div>
     </footer>
+
+    <!-- Phone-only bottom tab bar (hidden on desktop via CSS) -->
+    <nav id="phone-tabbar" class="phone-tabbar" aria-label="Hauptnavigation">
+      <button type="button" class="phone-tab active" data-tab="games" aria-label="Spiele">
+        <span class="phone-tab-icon tab-icon-controller" aria-hidden="true"></span>
+        <span class="phone-tab-label">Spiele</span>
+      </button>
+      <button type="button" class="phone-tab" data-tab="other" aria-label="Andere">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true">
+          <path d="M18 4l2 4h-3l-2-4h-2l2 4h-3l-2-4H8l2 4H7L5 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V4h-4z"/>
+        </svg>
+        <span class="phone-tab-label">Andere</span>
+      </button>
+      <button type="button" class="phone-tab" data-tab="playlists" aria-label="Playlists">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true">
+          <path d="M15 6H3v2h12V6zm0 4H3v2h12v-2zM3 16h8v-2H3v2zM17 6v8.18c-.31-.11-.65-.18-1-.18-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3V8h3V6h-5z"/>
+        </svg>
+        <span class="phone-tab-label">Bibliothek</span>
+      </button>
+      <button type="button" class="phone-tab phone-tab-settings" id="phone-btn-settings" aria-label="Einstellungen">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true">
+          <path d="M19.14 12.94c.04-.31.06-.63.06-.94s-.02-.63-.06-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.49.49 0 0 0-.58-.22l-2.39.96a7.2 7.2 0 0 0-1.62-.94l-.36-2.54A.49.49 0 0 0 14 2h-4a.49.49 0 0 0-.48.41l-.36 2.54c-.59.24-1.13.56-1.62.94l-2.39-.96a.49.49 0 0 0-.58.22L2.65 8.87a.49.49 0 0 0 .12.61l2.03 1.58c-.04.31-.06.63-.06.94s.02.63.06.94L2.77 14.5a.49.49 0 0 0-.12.61l1.92 3.32c.14.24.44.34.7.24l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h4c.24 0 .44-.17.48-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.26.1.56 0 .7-.24l1.92-3.32a.49.49 0 0 0-.12-.61l-2.01-1.58zM12 15.6A3.6 3.6 0 1 1 12 8.4a3.6 3.6 0 0 1 0 7.2z"/>
+        </svg>
+        <span class="phone-tab-label">Mehr</span>
+      </button>
+      <button type="button" class="phone-tab phone-tab-profile" id="phone-btn-profile" aria-label="Profil">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true">
+          <path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/>
+        </svg>
+        <span class="phone-tab-label">Profil</span>
+      </button>
+    </nav>
   </div>
 
   <!-- Settings -->
@@ -993,8 +1032,10 @@
 
     <div class="fs-stage" id="fs-stage">
       <img id="fs-cover" class="fs-cover" src="" alt="">
+      <div class="fs-meta">
         <h2 id="fs-title" class="fs-title"></h2>
-      <p id="fs-game" class="fs-game muted"></p>
+        <p id="fs-game" class="fs-game muted"></p>
+      </div>
     </div>
 
 <div id="fs-queue" class="fs-queue" aria-hidden="true">

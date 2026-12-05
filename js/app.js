@@ -11,7 +11,7 @@ const supabase =
     : null;
 
 /** Bump this every time you deploy so Settings shows you’re on the build you think. */
-const APP_VERSION = '2.12.26, no ease when starting a non bfstm, added gta 6 and more lyric songs.';
+const APP_VERSION = '6.12.26, added phone support (mostly).';
 
 let LIBRARY = [];
 /** Movies / shows / standalone songs (merged into LIBRARY with .kind). */
@@ -193,6 +193,33 @@ function applySyncedSettings(remoteSettings) {
   if (typeof syncSettingsForm === "function") syncSettingsForm();
 }
 
+function mergeListenStats(local, remote) {
+  const out = {
+    totalSec: Math.max(Number(local?.totalSec) || 0, Number(remote?.totalSec) || 0),
+    weeks: { ...(local?.weeks || {}) },
+    tracks: { ...(local?.tracks || {}) },
+    games: { ...(local?.games || {}) },
+    playlists: { ...(local?.playlists || {}) },
+  };
+  for (const [k, v] of Object.entries(remote?.weeks || {})) {
+    out.weeks[k] = Math.max(Number(out.weeks[k]) || 0, Number(v) || 0);
+  }
+  for (const bucket of ["tracks", "games", "playlists"]) {
+    for (const [k, v] of Object.entries(remote?.[bucket] || {})) {
+      const cur = out[bucket][k] || { sec: 0, plays: 0 };
+      const r = v && typeof v === "object" ? v : { sec: Number(v) || 0, plays: 0 };
+      out[bucket][k] = {
+        ...cur,
+        ...r,
+        sec: Math.max(Number(cur.sec) || 0, Number(r.sec) || 0),
+        plays: Math.max(Number(cur.plays) || 0, Number(r.plays) || 0),
+        gameId: r.gameId || cur.gameId,
+      };
+    }
+  }
+  return out;
+}
+
 function applySyncedLibrary(remoteLib) {
   if (!remoteLib || !Array.isArray(remoteLib.playlists)) return;
   userLib.version = remoteLib.version || 1;
@@ -208,19 +235,31 @@ function applySyncedLibrary(remoteLib) {
   } catch {}
   if (typeof renderLibrary === "function") renderLibrary({ animate: false });
   if (remoteLib.listenStats) {
-    saveListenStats(remoteLib.listenStats);
+    const merged = mergeListenStats(loadListenStats(), remoteLib.listenStats);
+    // write without scheduling another push loop from this pull
+    try {
+      localStorage.setItem(LISTEN_STATS_KEY, JSON.stringify(merged));
+    } catch {}
   }
 }
 
 function applySyncedProfile(remoteProfile) {
   if (!remoteProfile || typeof remoteProfile !== "object") return;
-  saveProfile(remoteProfile);
+  const local = loadProfile();
+  const remoteName =
+    remoteProfile.displayName != null ? String(remoteProfile.displayName).trim() : "";
+  const localName = (local.displayName || "").trim();
+  const next = {
+    ...local,
+    ...remoteProfile,
+    // keep local name if remote is empty
+    displayName: remoteName || localName || "",
+  };
+  saveProfile(next);
   const input = $("#profile-display-name");
-  if (input && remoteProfile.displayName != null) {
-    input.value = remoteProfile.displayName;
-  }
+  if (input) input.value = next.displayName || "";
   if (typeof updateProfileAvatar === "function") {
-    updateProfileAvatar(remoteProfile.displayName || "");
+    updateProfileAvatar(next.displayName || "");
   }
 }
 
@@ -1646,6 +1685,7 @@ let sleepTickId = null;
 let fsQueuePreferOpen = true;
 let queuePanelCloseTimer = null;
 let queueOpenOutsideFs = false; // was floating open when entering FS?
+let fsQueueRestoreOnReopen = false;
 
 const PLACEHOLDER = "Assets/MusicPlayer/PlaceholderImage.jpg";
 
@@ -1872,20 +1912,30 @@ function getSilentShieldEl() {
   return silentShieldEl;
 }
 
+function isAndroidDevice() {
+  return /Android/i.test(navigator.userAgent || "");
+}
+
 async function startSilentShield() {
-  // Always keep a near-silent HTMLAudio loop alive.
-  // On iOS, first background of a media-only session kills the track unless
-  // this (or a prior BFSTM) has already held the audio session open.
-  ensurePlaybackAudioSession();
   const el = getSilentShieldEl();
+  if (!el) return;
   try {
-    const url = silentWavUri();
-    if (el.src !== url) {
-      el.src = url;
-      el.loop = true;
+    // Android Media Session only surfaces when an HTMLMediaElement is actively playing.
+    // BFSTM is Web Audio only — keep a near-silent looping element alive on Android.
+    if (isAndroidDevice()) {
+      el.volume = 0.02;
+      if (!el.src) {
+        const silenceUrl = new URL("Assets/Audio/silence.m4a", location.href).href;
+        el.src = silenceUrl;
+        el.loop = true;
+      }
+    } else {
+      el.volume = 0.001;
     }
-    el.volume = 0.001;
-    if (el.paused) await el.play();
+    if (el.paused) {
+      const p = el.play();
+      if (p && typeof p.then === "function") await p;
+    }
   } catch (_) {}
 }
 
@@ -1967,6 +2017,10 @@ function startBgSessionKeepAlive() {
 /** Full teardown when the tab/PWA is closed or killed — not on mere lock/minimize. */
 function teardownOnAppKill() {
   try {
+    try {
+      if (typeof endListenSession === "function") endListenSession();
+      else if (typeof flushListenTime === "function") flushListenTime({ force: true });
+    } catch (_) {}
     clearBgSessionKeepAlive();
     playGen++;
     clearSoftEndTimers();
@@ -2283,8 +2337,14 @@ const durationCache = new Map(); // url → seconds
 
 // Decode cache (BFSTM / web audio). Cap is TRACK COUNT, not bytes.
 // Each entry ≈ 50–100 MB of PCM; keep this low on 3 GB iPads.
-const DECODE_CACHE_MAX = isIOS() ? 3 : 7;
-const DECODE_CACHE_MAX_BYTES = isIOS() ? 120 * 1024 * 1024 : 600 * 1024 * 1024;
+// Cap is TRACK COUNT, not bytes.
+// Each entry ≈ 50–100 MB of PCM; keep this low on phones (iOS + Android).
+const DECODE_CACHE_MAX =
+  isIOS() || /Android/i.test(navigator.userAgent || "") ? 3 : 7;
+const DECODE_CACHE_MAX_BYTES =
+  isIOS() || /Android/i.test(navigator.userAgent || "")
+    ? 120 * 1024 * 1024
+    : 600 * 1024 * 1024;
 function decodeEntryBytes(e) {
   const b = e && e.audioBuffer;
   return b ? b.length * b.numberOfChannels * 4 : 0;
@@ -2645,6 +2705,7 @@ function saveListenStats(stats) {
   try {
     localStorage.setItem(LISTEN_STATS_KEY, JSON.stringify(stats));
   } catch {}
+  if (typeof scheduleCloudSync === "function") scheduleCloudSync();
 }
 
 /** Like album duration, but supports days for long totals: "2d 3h 12min" */
@@ -3844,6 +3905,14 @@ function playBuffer(audioBuffer, offsetSeconds = 0) {
   syncKawarpPlayback();
   bindMediaSession();
   updateMediaSession();
+  if (isAndroidDevice()) {
+    // Re-assert session after Web Audio start — Android often drops metadata otherwise
+    try {
+      bindMediaSession();
+      updateMediaSession();
+      navigator.mediaSession.playbackState = "playing";
+    } catch (_) {}
+  }
 }
 
 function startTransition() {
@@ -4333,20 +4402,17 @@ function toggleFullscreen() {
     // force a reflow so the centered layout is applied before paint
     void fs.offsetWidth;
     document.body.classList.add("fs-open");
+    $("#btn-fs-queue-chip")?.classList.remove("hidden");
 
     // Only auto-open a queue in FS if it was open in the player bar
     if (queueOpenOutsideFs && state.queue.length > 0 && state.queueIndex >= 0) {
       if (fsQueuePreferOpen) {
-        // Expanded: hide floating without re-anim, show expanded
         closeQueuePanel({ animate: false });
         setFsQueueOpen(true);
       } else {
-        // Prefer small: floating already open in same place → no open animation
         setFsQueueOpen(false);
-        // leave panel as-is (already open)
       }
     } else {
-      // Was closed outside → stay closed in FS
       setFsQueueOpen(false);
       closeQueuePanel({ animate: false });
     }
@@ -4389,6 +4455,9 @@ function toggleFullscreen() {
     setFsLyricsOpen(false);
     document.body.classList.remove("fs-lyrics-open");
     document.body.classList.add("fs-leaving");
+    $("#btn-fs-queue-chip")?.classList.add("hidden");
+    $("#btn-fs-queue-chip")?.setAttribute("aria-pressed", "false");
+    $("#btn-fs-queue-chip")?.classList.remove("is-active");
 
     const fsQ = $("#fs-queue");
     if (fsQ) fsQ.setAttribute("aria-hidden", "true");
@@ -4399,8 +4468,10 @@ function toggleFullscreen() {
     btnMin?.classList.add("hidden");
     btnFs?.classList.remove("hidden");
 
-    // Open floating immediately (no delay) if any queue was open in FS
-    if (anyQueueOpen && state.queue.length > 0) {
+    // Desktop/tablet: restore floating queue if it was open in FS.
+    // Phone: leave closed (no floating queue after FS).
+    const isPhone = window.matchMedia("(max-width: 720px)").matches;
+    if (!isPhone && anyQueueOpen && state.queue.length > 0) {
       openQueuePanel();
     }
 
@@ -10625,7 +10696,50 @@ function openGame(id, opts = {}) {
 }
 
 
+function syncPhoneTabbar(name) {
+  document.querySelectorAll("#phone-tabbar .phone-tab").forEach((b) => {
+    if (b.dataset.tab) {
+      b.classList.toggle("active", b.dataset.tab === name);
+    } else {
+      b.classList.remove("active");
+    }
+  });
+  // settings / profile are not data-tab buttons
+  $("#phone-btn-settings")?.classList.remove("active");
+  $("#phone-btn-profile")?.classList.remove("active");
+}
+
+function markPhoneChrome(which) {
+  // which: "settings" | "profile" | null
+  document.querySelectorAll("#phone-tabbar .phone-tab").forEach((b) => {
+    b.classList.remove("active");
+  });
+  if (which === "settings") $("#phone-btn-settings")?.classList.add("active");
+  if (which === "profile") $("#phone-btn-profile")?.classList.add("active");
+}
+
 function bindTabs() {
+  document.querySelectorAll("#phone-tabbar .phone-tab[data-tab]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      if (typeof closeSettings === "function" &&
+          !$("#settings-view")?.classList.contains("hidden")) {
+        closeSettings();
+      }
+      if (typeof closeProfile === "function" &&
+          !$("#profile-view")?.classList.contains("hidden")) {
+        closeProfile();
+      }
+      const name = btn.dataset.tab;
+      const top = document.querySelector(
+        `.topbar .tab[data-tab="${name}"], header .tab[data-tab="${name}"], .tabs .tab[data-tab="${name}"]`
+      );
+      if (top) top.click();
+      document.querySelectorAll("#phone-tabbar .phone-tab[data-tab]").forEach((b) => {
+        b.classList.toggle("active", b.dataset.tab === name);
+      });
+    });
+  });
+
 document.querySelectorAll(".tab").forEach((tab) => {
     tab.addEventListener("click", () => {
       // Save list scroll of the tab we’re leaving
@@ -10668,6 +10782,7 @@ document.querySelectorAll(".tab").forEach((tab) => {
       document.querySelectorAll(".tab-panel").forEach((p) => p.classList.remove("active"));
 
       const name = tab.dataset.tab;
+      syncPhoneTabbar(name);
 
       // Always leave album/playlist detail when switching tabs
       if (plEdit?.active) exitPlaylistEditMode(true);
@@ -13459,6 +13574,13 @@ function setFsQueueOpen(open) {
     document.body.classList.remove("fs-queue-open");
   }
 
+  // Chip: blue when expanded queue is open (same as lyrics)
+  const chip = $("#btn-fs-queue-chip");
+  if (chip) {
+    chip.setAttribute("aria-pressed", open ? "true" : "false");
+    chip.classList.toggle("is-active", !!open);
+  }
+
   const expandBtn = $("#queue-fs-expand");
   if (expandBtn) {
     expandBtn.setAttribute("aria-expanded", open ? "true" : "false");
@@ -13914,6 +14036,16 @@ function bindFsLyrics() {
   );
 }
 
+function syncFsQueueChip() {
+  const chip = $("#btn-fs-queue-chip");
+  if (!chip) return;
+  const open =
+    document.body.classList.contains("fs-queue-open") ||
+    (typeof isQueuePanelOpen === "function" && isQueuePanelOpen());
+  chip.setAttribute("aria-pressed", open ? "true" : "false");
+  chip.classList.toggle("is-active", !!open);
+}
+
 function bindQueuePanel() {
   $("#btn-queue")?.addEventListener("click", () => {
     const inFs = document.body.classList.contains("fs-open");
@@ -13925,6 +14057,7 @@ function bindQueuePanel() {
         else fsQueuePreferOpen = false;
         setFsQueueOpen(false);
         closeQueuePanel({ animate: true });
+        syncFsQueueChip();
         return;
       }
       // Open last preferred mode
@@ -13933,6 +14066,7 @@ function bindQueuePanel() {
       } else {
         openQueuePanel();
       }
+      syncFsQueueChip();
       return;
     }
 
@@ -13942,6 +14076,13 @@ function bindQueuePanel() {
     } else {
       openQueuePanel();
     }
+    syncFsQueueChip();
+  });
+
+  $("#btn-fs-queue-chip")?.addEventListener("click", (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    $("#btn-queue")?.click();
   });
 
   $("#queue-close")?.addEventListener("click", () => {
@@ -14096,6 +14237,35 @@ function bindFullscreen() {
       toggleFullscreen();
     }
   });
+
+  // Phone only: swipe up on player bar → fullscreen (no real drag of the bar)
+  const bar = $("#player-bar");
+  if (bar) {
+    let y0 = 0;
+    let tracking = false;
+    bar.addEventListener(
+      "touchstart",
+      (e) => {
+        if (!window.matchMedia("(max-width: 720px)").matches) return;
+        if (document.body.classList.contains("fs-open")) return;
+        if (!e.touches?.[0]) return;
+        y0 = e.touches[0].clientY;
+        tracking = true;
+      },
+      { passive: true }
+    );
+    bar.addEventListener(
+      "touchend",
+      (e) => {
+        if (!tracking) return;
+        tracking = false;
+        const y1 = e.changedTouches?.[0]?.clientY;
+        if (!Number.isFinite(y1)) return;
+        if (y0 - y1 > 48) toggleFullscreen();
+      },
+      { passive: true }
+    );
+  }
 }
 
 function saveAlbumViewState() {
@@ -15639,6 +15809,8 @@ function openProfile() {
   $("#profile-view")?.classList.remove("hidden");
   document.body.classList.add("profile-open");
 
+    if (typeof markPhoneChrome === "function") markPhoneChrome("profile");
+
   if (typeof bindScrollFadeY === "function") {
     bindScrollFadeY(document.getElementById("profile-scroll"));
   }
@@ -15655,6 +15827,10 @@ function closeProfile() {
     view.classList.add("hidden");
     view.classList.remove("is-closing");
     document.body.classList.remove("profile-open");
+    if (typeof syncPhoneTabbar === "function") {
+      const active = document.querySelector(".tabs .tab.active, #topbar-tabs .tab.active");
+      syncPhoneTabbar(active?.dataset?.tab || "games");
+    }
   }, 290);
 
   const ret = profileReturn;
@@ -15686,6 +15862,11 @@ function closeProfile() {
     document.querySelectorAll(".tab-panel").forEach((p) => p.classList.remove("active"));
     $("#tab-games")?.classList.add("active");
     if (typeof renderGames === "function") renderGames({ animate: false });
+  }
+
+  if (typeof syncPhoneTabbar === "function") {
+    const active = document.querySelector(".tabs .tab.active, #topbar-tabs .tab.active");
+    syncPhoneTabbar(active?.dataset?.tab || "games");
   }
 }
 
@@ -15729,6 +15910,7 @@ function openSettings() {
   $("#settings-view")?.classList.remove("is-closing");
   $("#settings-view")?.classList.remove("hidden");
   document.body.classList.add("settings-open");
+  if (typeof markPhoneChrome === "function") markPhoneChrome("settings");
 
   bindScrollFadeY(document.getElementById("settings-scroll"));
   syncSettingsForm();
@@ -15747,6 +15929,10 @@ function closeSettings() {
     view.classList.add("hidden");
     view.classList.remove("is-closing");
     document.body.classList.remove("settings-open");
+    if (typeof syncPhoneTabbar === "function") {
+    const active = document.querySelector(".tabs .tab.active, #topbar-tabs .tab.active");
+    syncPhoneTabbar(active?.dataset?.tab || "games");
+  }
   }, 290);
 
   const ret = settingsReturn;
@@ -15893,8 +16079,24 @@ function closeAllCustomSelects(except) {
 
 function bindSettings() {
   $("#btn-settings")?.addEventListener("click", openSettings);
+  $("#phone-btn-settings")?.addEventListener("click", () => {
+    if (typeof closeProfile === "function" &&
+        !$("#profile-view")?.classList.contains("hidden")) {
+      closeProfile();
+    }
+    openSettings();
+    if (typeof markPhoneChrome === "function") markPhoneChrome("settings");
+  });
   $("#settings-back")?.addEventListener("click", closeSettings);
   $("#profile-back")?.addEventListener("click", closeProfile);
+  $("#phone-btn-profile")?.addEventListener("click", () => {
+    if (typeof closeSettings === "function" &&
+        !$("#settings-view")?.classList.contains("hidden")) {
+      closeSettings();
+    }
+    openProfile();
+    if (typeof markPhoneChrome === "function") markPhoneChrome("profile");
+  });
 
   // persist name while typing
   $("#profile-display-name")?.addEventListener("input", () => {

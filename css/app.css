@@ -9214,3 +9214,934 @@ body.fs-closing-layout .fs-cover {
   width: 28px;
   height: 28px;
 }
+
+
+
+
+/* ===== PHONE ONLY (≤720px) — desktop/tablet unchanged ===== */
+@media (max-width: 720px) {
+  :root {
+    --player-h: 58px;
+    --phone-tabbar-h: 52px;
+  }
+
+  /* Status strip only; real chrome is phone-tabbar + compact player */
+  .topbar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 60;
+    min-height: env(safe-area-inset-top, 0px);
+    height: auto;
+    padding: env(safe-area-inset-top, 0px) 10px 0;
+    border: none;
+    background: transparent;
+    display: flex;
+    align-items: flex-start;
+    justify-content: flex-end;
+    gap: 6px;
+    pointer-events: none;
+    box-sizing: border-box;
+  }
+  .topbar .logo,
+  .topbar #topbar-tabs,
+  .topbar #btn-settings,
+  .topbar #btn-profile {
+    display: none !important;
+  }
+
+  /* Sleep + search always visible under status bar (not clipped) */
+  .topbar .sleep-wrap,
+  .topbar .topbar-search-wrap {
+    pointer-events: auto;
+    position: relative;
+    top: 0;
+    margin-top: 6px;
+  }
+  .topbar .topbar-search-wrap {
+    flex: 1;
+    min-width: 0;
+    order: -1;
+    margin-right: auto;
+  }
+  .topbar-search-field {
+    max-width: none;
+    width: 100%;
+  }
+  .topbar .sleep-wrap {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    flex-shrink: 0;
+  }
+  body.search-open .topbar {
+    background: rgba(10, 10, 10, 0.94);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    padding-bottom: 8px;
+    pointer-events: auto;
+  }
+
+  .content {
+    padding-top: calc(env(safe-area-inset-top, 0px) + 52px);
+    padding-bottom: 0 !important;
+  }
+  /* Lists fill to the player — padding only inside the scroller */
+  #games-browse,
+  #other-browse,
+  #global-search-results {
+    margin-bottom: 0 !important;
+    padding-right: 8px !important;
+    padding-bottom: calc(var(--player-h) + var(--phone-tabbar-h) + env(safe-area-inset-bottom, 0px) + 8px) !important;
+  }
+  #tab-games.tab-panel.active,
+  #tab-other.tab-panel.active {
+    padding-bottom: 0 !important;
+  }
+
+  /* Library: sticky chrome fixed, #lib-browse is the only scroller */
+  #tab-playlists.tab-panel.active {
+    display: flex !important;
+    flex-direction: column !important;
+    flex: 1 !important;
+    min-height: 0 !important;
+    overflow: hidden !important;
+    padding: 12px 14px 0 !important;
+    padding-bottom: 0 !important;
+  }
+  #lib-browse {
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+    overflow-y: auto !important;
+    -webkit-overflow-scrolling: touch !important;
+    margin-bottom: 0 !important;
+    padding-right: 8px !important;
+    padding-bottom: calc(var(--player-h) + var(--phone-tabbar-h) + env(safe-area-inset-bottom, 0px) + 8px) !important;
+  }
+
+  /* Page titles + filters */
+  .games-page-sticky,
+  .lib-page-sticky {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+    flex-shrink: 0;
+  }
+  .lib-title-block {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    width: 100%;
+  }
+  .lib-title-actions {
+    display: contents;
+  }
+  .lib-create-wrap {
+    flex-shrink: 0;
+    margin-left: auto;
+  }
+  /* Filter pill only as wide as its chips — not full row past "Alles" */
+  .lib-filter-toggle,
+  .lib-filters,
+  .lib-filter-row,
+  .lib-chip-row {
+    flex: 0 0 auto !important;
+    width: auto !important;
+    max-width: 100%;
+    align-self: flex-start;
+    display: inline-flex !important;
+    flex-wrap: nowrap;
+    gap: 4px;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    padding: 3px;
+    box-sizing: border-box;
+  }
+  .lib-filter-toggle::-webkit-scrollbar,
+  .lib-filters::-webkit-scrollbar,
+  .lib-filter-row::-webkit-scrollbar,
+  .lib-chip-row::-webkit-scrollbar {
+    display: none;
+  }
+  .lib-filter-btn,
+  .lib-filter-toggle .games-view-btn {
+    flex: 0 0 auto;
+    white-space: nowrap;
+  }
+  /* Search + sort/view: one row, tools on the right */
+  .lib-page-sticky-right {
+    width: 100%;
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    justify-content: flex-end !important;
+    gap: 8px !important;
+  }
+  .lib-page-sticky .games-local-search-wrap,
+  .lib-page-sticky .lib-search-wrap {
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    margin-right: auto;
+  }
+  .lib-page-sticky-right .gs-tool-wrap,
+  .lib-page-sticky-right .lib-view-toggle {
+    flex: 0 0 auto !important;
+  }
+  .games-page-sticky-right,
+  .lib-page-sticky .lib-toolbar {
+    width: 100%;
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 8px;
+  }
+  .games-view-toggle {
+    flex-wrap: wrap;
+  }
+  .page-title {
+    font-size: 1.35rem;
+    line-height: 1.2;
+    margin: 0;
+  }
+
+  /* Games: keep horizontal row scroll, smaller cards (match prior movies size) */
+  #games-browse .games-row-scroll {
+    overflow-x: auto !important;
+    overflow-y: hidden !important;
+    -webkit-overflow-scrolling: touch !important;
+    scroll-snap-type: x proximity !important;
+    padding: 0 0 10px !important;
+  }
+  #games-browse .games-row-track {
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    gap: 12px !important;
+    width: max-content !important;
+    min-width: 100% !important;
+  }
+  #games-browse .games-row-track .game-card,
+  #games-browse .game-card {
+    width: 120px !important;
+    max-width: 120px !important;
+    min-width: 120px !important;
+    flex: 0 0 120px !important;
+    margin: 0 !important;
+    scroll-snap-align: start !important;
+  }
+  #games-browse .game-card img,
+  #games-browse .game-card-art {
+    width: 120px !important;
+    height: 120px !important;
+    max-width: 120px !important;
+    object-fit: cover !important;
+    border-radius: 10px;
+  }
+
+  /* Movies / shows / other: leave their existing size (do not enlarge) */
+  #other-browse .games-row-scroll {
+    overflow-x: auto !important;
+    overflow-y: hidden !important;
+    -webkit-overflow-scrolling: touch !important;
+  }
+  #other-browse .games-row-track {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    gap: 12px !important;
+    width: max-content !important;
+  }
+  #other-browse .games-row-track .game-card,
+  #other-browse .game-card {
+    width: 120px !important;
+    max-width: 120px !important;
+    min-width: 120px !important;
+    flex: 0 0 120px !important;
+  }
+  #other-browse .game-card img,
+  #other-browse .game-card-art {
+    width: 120px !important;
+    height: 120px !important;
+    object-fit: cover !important;
+    border-radius: 10px;
+  }
+
+  /* Library: always 2 columns on phone (stops single card stretching full width) */
+  .lib-browse.lib-view-grid,
+  #lib-browse.lib-view-grid {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 12px !important;
+    align-content: start !important;
+  }
+  .lib-browse.lib-view-grid .pl-card,
+  #lib-browse.lib-view-grid .pl-card {
+    width: 100% !important;
+    max-width: none !important;
+    min-width: 0 !important;
+  }
+  .lib-browse.lib-view-grid .pl-card-cover-wrap {
+    width: 100% !important;
+    aspect-ratio: 1 !important;
+  }
+  .lib-browse.lib-view-grid .pl-card-cover {
+    width: 100% !important;
+    height: 100% !important;
+    object-fit: cover !important;
+  }
+
+  .game-card-title,
+  .pl-card-title {
+    font-size: 0.82rem;
+  }
+  .game-card-sub,
+  .pl-card-sub {
+    font-size: 0.7rem;
+  }
+
+  /* Bottom tabs */
+  .phone-tabbar {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 55;
+    height: calc(var(--phone-tabbar-h) + env(safe-area-inset-bottom, 0px));
+    padding: 4px 2px env(safe-area-inset-bottom, 0px);
+    box-sizing: border-box;
+    background: rgba(12, 12, 12, 0.96);
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+  }
+  .phone-tab {
+    appearance: none;
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    font-size: 0.62rem;
+    font-weight: 600;
+    padding: 4px 2px;
+    min-width: 0;
+  }
+  .phone-tab.active { color: var(--text); }
+  .phone-tab svg,
+  .phone-tab .phone-tab-icon {
+    width: 22px;
+    height: 22px;
+    flex-shrink: 0;
+  }
+  /* Games controller mask icon (was missing paint on phone tabs) */
+  .phone-tab .tab-icon-controller,
+  .phone-tab-icon.tab-icon-controller {
+    display: block;
+    width: 22px;
+    height: 22px;
+    background-color: currentColor;
+    -webkit-mask-image: url("../Assets/Common/controller.svg");
+    mask-image: url("../Assets/Common/controller.svg");
+    -webkit-mask-size: contain;
+    mask-size: contain;
+    -webkit-mask-repeat: no-repeat;
+    mask-repeat: no-repeat;
+    -webkit-mask-position: center;
+    mask-position: center;
+  }
+
+  /* Player above tab bar — single row, no safe-area double count */
+  .player-bar {
+    bottom: calc(var(--phone-tabbar-h) + env(safe-area-inset-bottom, 0px) + 6px);
+    height: var(--player-h) !important;
+    min-height: var(--player-h) !important;
+    max-height: var(--player-h) !important;
+    padding: 6px 10px !important;
+    padding-bottom: 6px !important;
+    grid-template-columns: minmax(0, 1fr) auto !important;
+    align-items: center !important;
+    gap: 10px;
+    border-radius: 12px;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+    background: rgba(22, 22, 22, 0.96);
+    margin: 0 8px;
+    left: 0;
+    right: 0;
+    width: auto;
+    box-shadow: 0 4px 18px rgba(0, 0, 0, 0.35);
+  }
+  .player-right { display: none !important; }
+  .player-left {
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    height: 100%;
+  }
+  .now-cover { width: 44px; height: 44px; border-radius: 6px; flex-shrink: 0; }
+  .now-text {
+    min-width: 0;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 3px;
+    padding-top: 1px;
+  }
+  .now-title,
+  .now-title.marquee-text {
+    font-size: 0.88rem;
+    line-height: 1.2;
+    white-space: nowrap;
+  }
+  .now-game {
+    font-size: 0.72rem;
+    line-height: 1.2;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  /* Only play button on the right of meta (no prev/next/shuffle/loop) */
+  .player-center {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: flex-end !important;
+    gap: 0 !important;
+    width: auto !important;
+    min-width: 48px !important;
+    height: 100% !important;
+    justify-self: end !important;
+    align-self: center !important;
+    grid-column: 2 !important;
+  }
+  .player-center .progress-row { display: none !important; }
+  .player-center .controls {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    gap: 0 !important;
+  }
+  body:not(.fs-open) #btn-shuffle,
+  body:not(.fs-open) #btn-loop,
+  body:not(.fs-open) #btn-prev,
+  body:not(.fs-open) #btn-next {
+    display: none !important;
+  }
+  body:not(.fs-open) #btn-play {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    width: 40px !important;
+    height: 40px !important;
+    min-width: 40px !important;
+    min-height: 40px !important;
+    padding: 0 !important;
+    border-radius: 50% !important;
+    background: #fff !important;
+    color: #111 !important;
+  }
+  body:not(.fs-open) #btn-play .icon {
+    width: 20px !important;
+    height: 20px !important;
+    fill: #111 !important;
+  }
+  .player-bar .ctrl-btn,
+  .player-bar .play-btn {
+    padding: 6px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* tap feedback on compact player */
+  .player-bar .ctrl-btn:active,
+  .player-bar .play-btn:active {
+    transform: scale(0.92);
+    opacity: 0.85;
+  }
+  .player-bar .ctrl-btn,
+  .player-bar .play-btn {
+    transition: transform 0.12s ease, opacity 0.12s ease;
+  }
+
+  body.fs-open .phone-tabbar { display: none !important; }
+  body.fs-open .player-bar {
+    left: 0;
+    right: 0;
+    width: auto;
+    margin: 0;
+    bottom: 0;
+    height: auto !important;
+    min-height: calc(96px + env(safe-area-inset-bottom, 0px)) !important;
+    max-height: none !important;
+    padding: 10px 16px !important;
+    padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 12px) !important;
+    grid-template-columns: 1fr !important;
+    background: transparent;
+    border-top-color: transparent;
+    border-radius: 0;
+    box-shadow: none;
+  }
+  body.fs-open .fs-back-btn {
+    top: calc(env(safe-area-inset-top, 0px) + 10px) !important;
+  }
+  body.fs-open .sleep-wrap {
+    position: fixed !important;
+    top: calc(env(safe-area-inset-top, 0px) + 10px) !important;
+    right: 10px !important;
+    margin-top: 0 !important;
+    z-index: 80;
+    pointer-events: auto;
+    display: flex;
+    align-items: center;
+    gap: 10px !important;
+  }
+  /* FS chips = same look as topbar sleep (non-FS) */
+  body.fs-open .sleep-wrap .settings-btn,
+  body.fs-open .sleep-wrap .sleep-btn,
+  body.fs-open .fs-queue-chip,
+  body.fs-open .fs-lyrics-btn {
+    width: 40px !important;
+    height: 40px !important;
+    min-width: 40px !important;
+    min-height: 40px !important;
+    border-radius: 50% !important;
+    display: grid !important;
+    place-items: center !important;
+    background: rgba(255, 255, 255, 0.04) !important;
+    border: 1px solid rgba(255, 255, 255, 0.08) !important;
+    box-shadow: none !important;
+    color: var(--text) !important;
+  }
+  body.fs-open .sleep-wrap .settings-btn:active,
+  body.fs-open .fs-queue-chip:active,
+  body.fs-open .fs-lyrics-btn:active {
+    background: rgba(255, 255, 255, 0.08) !important;
+    border-color: rgba(255, 255, 255, 0.14) !important;
+  }
+  /* Queue / lyrics open → same blue as lyrics chip */
+  body.fs-open .fs-queue-chip.is-active,
+  body.fs-open .fs-queue-chip[aria-pressed="true"],
+  body.fs-open .fs-lyrics-btn.active,
+  body.fs-open .fs-lyrics-btn[aria-pressed="true"] {
+    color: var(--accent) !important;
+    background: var(--accent-soft) !important;
+    border-color: rgba(124, 156, 255, 0.35) !important;
+  }
+
+  /* FS queue sits BELOW the chip row (no Y overlap with back/moon) */
+  body.fs-open.fs-queue-open .fs-queue,
+  body.fs-queue-open .fs-queue {
+    position: fixed !important;
+    /* chips: top safe+10, height 40 → start just under them */
+    top: calc(env(safe-area-inset-top, 0px) + 56px) !important;
+    left: 0 !important;
+    right: 0 !important;
+    width: 100% !important;
+    max-width: none !important;
+    bottom: calc(210px + env(safe-area-inset-bottom, 0px)) !important;
+    max-height: none !important;
+    display: flex !important;
+    flex-direction: column !important;
+    padding-top: 0 !important;
+    box-sizing: border-box !important;
+  }
+  /* Only match X of back (left) and moon (right) — not their Y */
+  body.fs-open.fs-queue-open .fs-queue-bar {
+    position: relative !important;
+    z-index: 82 !important;
+    height: 40px !important;
+    min-height: 40px !important;
+    /* same horizontal inset as .fs-back-btn left / .sleep-wrap right */
+    padding: 0 10px !important;
+    margin: 0 !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 8px !important;
+    flex-shrink: 0 !important;
+    background: transparent !important;
+    border: none !important;
+  }
+  body.fs-open.fs-queue-open .fs-queue-bar-left,
+  body.fs-open.fs-queue-open .fs-queue-bar-right {
+    display: flex !important;
+    align-items: center !important;
+    gap: 8px !important;
+  }
+  body.fs-open.fs-queue-open #fs-queue-clear,
+  body.fs-open.fs-queue-open #fs-queue-loop-btn,
+  body.fs-open.fs-queue-open #fs-queue-close {
+    width: 36px !important;
+    height: 36px !important;
+    min-width: 36px !important;
+    min-height: 36px !important;
+  }
+  body.fs-open.fs-queue-open .fs-queue-list {
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+    overflow-y: auto !important;
+    -webkit-overflow-scrolling: touch !important;
+    padding: 4px 12px 16px !important;
+    margin-top: 0 !important;
+  }
+  /* Remove "collapse to tiny queue" arrow on phone */
+  #fs-queue-collapse,
+  .fs-queue-collapse {
+    display: none !important;
+  }
+
+  /* phone tab active for settings/profile — keep tabbar above settings/profile */
+  .phone-tabbar {
+    z-index: 120 !important;
+  }
+  #phone-btn-settings.active,
+  #phone-btn-profile.active,
+  .phone-tab.active {
+    color: var(--text) !important;
+  }
+  #phone-btn-settings.active svg,
+  #phone-btn-profile.active svg {
+    color: var(--text) !important;
+  }
+  body.fs-open .player-left { display: none !important; }
+  body.fs-open .player-bar {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: flex-end !important;
+  }
+  body.fs-open .player-center {
+    display: flex !important;
+    grid-column: 1;
+    width: 100% !important;
+    max-width: 420px !important;
+    margin: 0 auto !important;
+    justify-self: center !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    gap: 14px !important;
+    padding: 0 12px !important;
+    box-sizing: border-box !important;
+  }
+  /* progress ABOVE controls, centered */
+  body.fs-open .player-center .progress-row {
+    display: flex !important;
+    align-items: center !important;
+    gap: 10px !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    padding: 0 !important;
+    order: 1 !important;
+    box-sizing: border-box !important;
+  }
+  body.fs-open .player-center .controls {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 22px !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    order: 2 !important;
+    margin: 0 auto !important;
+  }
+  body.fs-open .progress-row {
+    width: 100% !important;
+    max-width: none !important;
+  }
+  body.fs-open .progress-bar {
+    flex: 1 !important;
+    height: 4px !important;
+    min-height: 4px !important;
+    border-radius: 999px !important;
+    background: rgba(255, 255, 255, 0.22) !important;
+  }
+  body.fs-open .progress-fill {
+    height: 100% !important;
+    border-radius: 999px !important;
+    background: #fff !important;
+  }
+  body.fs-open #btn-shuffle,
+  body.fs-open #btn-loop,
+  body.fs-open #btn-prev,
+  body.fs-open #btn-next,
+  body.fs-open #btn-play {
+    display: inline-flex !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+  }
+  body.fs-open #btn-play {
+    width: 56px !important;
+    height: 56px !important;
+    border-radius: 50% !important;
+    background: #fff !important;
+    color: #111 !important;
+  }
+  body.fs-open #btn-play .icon {
+    width: 28px !important;
+    height: 28px !important;
+    fill: #111 !important;
+  }
+
+  body.fs-open .fs-queue-chip {
+    display: grid !important;
+    place-items: center;
+  }
+
+  /* FS + queue/lyrics: meta docked bottom, text to the RIGHT of cover, 2 lines, marquee full width */
+  body.fs-open.fs-lyrics-open .fs-stage,
+  body.fs-open.fs-queue-open .fs-stage {
+    position: fixed !important;
+    left: 12px !important;
+    right: 12px !important;
+    /* above progress + centered controls — clears queue list */
+    bottom: calc(148px + env(safe-area-inset-bottom, 0px)) !important;
+    top: auto !important;
+    transform: none !important;
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    gap: 12px !important;
+    padding: 0 !important;
+    z-index: 55 !important;
+    max-width: none !important;
+    width: auto !important;
+    pointer-events: none;
+  }
+  body.fs-open.fs-lyrics-open .fs-stage *,
+  body.fs-open.fs-queue-open .fs-stage * {
+    pointer-events: auto;
+  }
+
+  /* Lyrics must end ABOVE docked meta (no cut-through) */
+  body.fs-open.fs-lyrics-open .fs-lyrics {
+    left: 0 !important;
+    right: 0 !important;
+    width: 100% !important;
+    max-width: none !important;
+    top: calc(env(safe-area-inset-top, 0px) + 56px) !important;
+    bottom: calc(200px + env(safe-area-inset-bottom, 0px)) !important;
+    transform: none !important;
+    z-index: 40 !important;
+  }
+  /* kill old side-panel push on phone when lyrics open */
+  body.fs-open.fs-lyrics-open .fs-stage {
+    max-width: none !important;
+    transform: none !important;
+  }
+  body.fs-open.fs-lyrics-open .fs-cover,
+  body.fs-open.fs-queue-open .fs-cover {
+    width: 56px !important;
+    height: 56px !important;
+    border-radius: 8px;
+    flex-shrink: 0;
+  }
+  body.fs-open.fs-lyrics-open .fs-title,
+  body.fs-open.fs-queue-open .fs-title,
+  body.fs-open.fs-lyrics-open .fs-game,
+  body.fs-open.fs-queue-open .fs-game {
+    text-align: left !important;
+    margin: 0 !important;
+    max-width: none !important;
+    width: 100% !important;
+    text-overflow: clip !important;
+    -webkit-line-clamp: unset !important;
+    line-clamp: unset !important;
+  }
+  /* Wrap title+album like bottom player (2 lines) */
+  body.fs-open.fs-lyrics-open .fs-stage,
+  body.fs-open.fs-queue-open .fs-stage {
+    flex-wrap: nowrap;
+  }
+  body.fs-open.fs-lyrics-open #fs-stage,
+  body.fs-open.fs-queue-open #fs-stage {
+    /* cover | text column */
+  }
+  body.fs-open.fs-lyrics-open .fs-title,
+  body.fs-open.fs-queue-open .fs-title {
+    font-size: 0.95rem;
+    font-weight: 600;
+    line-height: 1.25;
+    white-space: nowrap;
+    overflow: hidden;
+  }
+  body.fs-open.fs-lyrics-open .fs-game,
+  body.fs-open.fs-queue-open .fs-game {
+    font-size: 0.75rem;
+    line-height: 1.25;
+    white-space: nowrap;
+    overflow: hidden;
+    color: var(--muted);
+  }
+  /* Marquee: use full free width next to cover */
+  body.fs-open.fs-lyrics-open .fs-title.is-overflow,
+  body.fs-open.fs-queue-open .fs-title.is-overflow,
+  body.fs-open.fs-lyrics-open .fs-game.is-overflow,
+  body.fs-open.fs-queue-open .fs-game.is-overflow,
+  .now-title.is-overflow {
+    display: block;
+    width: 100%;
+    overflow: hidden;
+    mask-image: linear-gradient(90deg, #000 0%, #000 85%, transparent 100%);
+    -webkit-mask-image: linear-gradient(90deg, #000 0%, #000 85%, transparent 100%);
+  }
+  body.fs-open.fs-lyrics-open .fs-title.is-overflow,
+  body.fs-open.fs-queue-open .fs-title.is-overflow,
+  .now-title.is-overflow {
+    animation: nomaMarquee 9s linear infinite;
+  }
+  @keyframes nomaMarquee {
+    0%, 12% { transform: translateX(0); }
+    88%, 100% { transform: translateX(calc(-100% + min(100%, 40vw))); }
+  }
+
+  .noma-toast {
+    bottom: calc(var(--player-h) + var(--phone-tabbar-h) + env(safe-area-inset-bottom, 0px) + 12px);
+  }
+  body.fs-open .noma-toast {
+    bottom: calc(var(--player-h) + env(safe-area-inset-bottom, 0px) + 16px);
+  }
+
+  /* Album: less aggressive transitions; sticky under status+chips */
+  .game-sticky-top {
+    position: sticky;
+    top: 0;
+    z-index: 6;
+    transition: none;
+  }
+  .game-cover-lg,
+  #game-cover.game-cover-lg,
+  #game-cover.pl-cover-mosaic {
+    width: 140px;
+    height: 140px;
+    min-width: 140px;
+    min-height: 140px;
+    max-width: 140px;
+    max-height: 140px;
+    transition:
+      width 0.28s var(--ease),
+      height 0.28s var(--ease),
+      min-width 0.28s var(--ease),
+      min-height 0.28s var(--ease),
+      max-width 0.28s var(--ease),
+      max-height 0.28s var(--ease),
+      border-radius 0.28s ease !important;
+  }
+  .game-meta h1 {
+    font-size: 1.45rem;
+    transition: font-size 0.28s var(--ease);
+  }
+  .game-sticky-top.is-collapsed .game-cover-lg,
+  .game-sticky-top.is-collapsed #game-cover.game-cover-lg,
+  .game-sticky-top.is-collapsed #game-cover.pl-cover-mosaic {
+    width: 40px !important;
+    height: 40px !important;
+    min-width: 40px !important;
+    min-height: 40px !important;
+    max-width: 40px !important;
+    max-height: 40px !important;
+  }
+  #tab-games.tab-panel.active,
+  #tab-other.tab-panel.active {
+    padding: 12px 14px 0;
+  }
+  #game-detail.game-detail,
+  .game-detail {
+    padding: 0 14px;
+  }
+  /* Track list must be the only scroller so header can collapse */
+  #game-detail .track-list-scroll {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+    /* Hero fills under status + global search strip */
+  #game-detail .detail-hero-bg {
+    top: calc(-1 * (env(safe-area-inset-top, 0px) + 56px)) !important;
+    left: -14px !important;
+    right: -14px !important;
+    width: auto !important;
+    height: min(58vh, 440px) !important;
+  }
+  #game-detail .game-sticky-top {
+    padding-top: 8px !important;
+  }
+  #game-detail:has(.game-sticky-top.is-collapsed) .detail-hero-bg,
+  .game-sticky-top.is-collapsed ~ .detail-hero-bg {
+    height: min(28vh, 200px) !important;
+  }
+
+  /* Always circle play-all on phone (no "Alles abspielen" label) */
+  #play-all-btn {
+    width: 48px !important;
+    height: 48px !important;
+    min-width: 48px !important;
+    min-height: 48px !important;
+    padding: 0 !important;
+    border-radius: 50% !important;
+    gap: 0 !important;
+  }
+  #play-all-btn .play-all-label {
+    display: none !important;
+  }
+  #play-all-btn svg {
+    width: 26px !important;
+    height: 26px !important;
+    margin: 0 !important;
+  }
+  .game-sticky-top.is-collapsed #play-all-btn {
+    width: 40px !important;
+    height: 40px !important;
+    min-width: 40px !important;
+    min-height: 40px !important;
+  }
+
+  /* FS docked meta column uses full width to the right of cover */
+  body.fs-open.fs-lyrics-open .fs-meta,
+  body.fs-open.fs-queue-open .fs-meta {
+    min-width: 0;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    align-items: stretch;
+    text-align: left;
+  }
+}
+
+@media (max-width: 720px) {
+  /* tabbar stays visible; settings/profile stop above it */
+  .settings-view,
+  #settings-view,
+  #profile-view {
+    bottom: calc(var(--phone-tabbar-h) + env(safe-area-inset-bottom, 0px)) !important;
+    z-index: 50 !important;
+  }
+  .phone-tabbar {
+    z-index: 120 !important;
+  }
+}
+
+@media (min-width: 721px) {
+  .phone-tabbar { display: none !important; }
+  .fs-queue-chip { display: none !important; }
+}
