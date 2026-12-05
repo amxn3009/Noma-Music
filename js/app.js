@@ -11,7 +11,7 @@ const supabase =
     : null;
 
 /** Bump this every time you deploy so Settings shows you’re on the build you think. */
-const APP_VERSION = '6.12.26, added phone support (mostly).';
+const APP_VERSION = '6.12.26, added phone support (mostly) + media session fix android try #1';
 
 let LIBRARY = [];
 /** Movies / shows / standalone songs (merged into LIBRARY with .kind). */
@@ -1916,6 +1916,55 @@ function isAndroidDevice() {
   return /Android/i.test(navigator.userAgent || "");
 }
 
+/** Android Media Session needs a playing HTMLMediaElement.
+ *  BFSTM is Web Audio only — bridge AudioContext → MediaStream → <audio>. */
+let androidSessionDest = null;
+let androidSessionEl = null;
+
+function ensureAndroidMediaBridge(ctx) {
+  if (!isAndroidDevice() || !ctx) return null;
+  try {
+    if (!androidSessionDest) {
+      androidSessionDest = ctx.createMediaStreamDestination();
+    }
+    if (!androidSessionEl) {
+      androidSessionEl = new Audio();
+      androidSessionEl.setAttribute("playsinline", "");
+      androidSessionEl.setAttribute("webkit-playsinline", "");
+      androidSessionEl.preload = "auto";
+      androidSessionEl.loop = true; // stream is continuous; loop is harmless
+    }
+    if (androidSessionEl.srcObject !== androidSessionDest.stream) {
+      androidSessionEl.srcObject = androidSessionDest.stream;
+    }
+    return { dest: androidSessionDest, el: androidSessionEl };
+  } catch (err) {
+    console.warn("[Noma] Android media bridge failed", err);
+    return null;
+  }
+}
+
+function startAndroidMediaBridge() {
+  if (!isAndroidDevice()) return;
+  const ctx = ensureAudioContext();
+  const bridge = ensureAndroidMediaBridge(ctx);
+  if (!bridge) return;
+  try {
+    bridge.el.volume = 1;
+    if (bridge.el.paused) {
+      const p = bridge.el.play();
+      if (p && typeof p.catch === "function") p.catch(() => {});
+    }
+  } catch (_) {}
+}
+
+function stopAndroidMediaBridge() {
+  if (!androidSessionEl) return;
+  try {
+    androidSessionEl.pause();
+  } catch (_) {}
+}
+
 async function startSilentShield() {
   const el = getSilentShieldEl();
   if (!el) return;
@@ -2617,6 +2666,7 @@ function stopSource(opts = {}) {
     hardPausePersistentMedia();
     mediaEl = null;
     useMediaEl = false;
+    stopAndroidMediaBridge();
   } else {
     // keep persistent silence running; clear "current track" pointer only
     if (mediaEl && mediaEl !== persistentMediaEl) {
@@ -3773,6 +3823,7 @@ function playBuffer(audioBuffer, offsetSeconds = 0) {
 
   // iOS mute switch: open playback channel via silent HTMLAudio
   startSilentShield();
+  // Android: session bridge is wired when currentGain connects (below)
 
   const ctx = ensureAudioContext();
 
@@ -3788,7 +3839,35 @@ function playBuffer(audioBuffer, offsetSeconds = 0) {
   currentSource.buffer = audioBuffer;
   currentGain = ctx.createGain();
   currentSource.connect(currentGain);
-  currentGain.connect(ctx.destination);
+
+  // Android: Media Session only tracks HTMLMediaElement playback.
+  // Pipe Web Audio → MediaStream → <audio> so lock-screen / notification work for BFSTM.
+  // Desktop / iOS: normal destination path.
+  if (isAndroidDevice()) {
+    const bridge = ensureAndroidMediaBridge(ctx);
+    if (bridge?.dest) {
+      try {
+        currentGain.connect(bridge.dest);
+      } catch (_) {}
+      try {
+        bridge.el.volume = 1;
+        const p = bridge.el.play();
+        if (p && typeof p.then === "function") {
+          p.then(() => {
+            try {
+              navigator.mediaSession.playbackState = "playing";
+            } catch (_) {}
+            updateMediaSession();
+            bindMediaSession();
+          }).catch(() => {});
+        }
+      } catch (_) {}
+    } else {
+      currentGain.connect(ctx.destination);
+    }
+  } else {
+    currentGain.connect(ctx.destination);
+  }
 
   const now = ctx.currentTime;
   const vol = effectiveVolume();
@@ -12508,6 +12587,7 @@ function bindMediaSession() {
             updatePlayerUI();
           } else {
             playBuffer(decodedBuffer, pauseOffset);
+            startAndroidMediaBridge();
           }
         } catch (err) {
           console.warn("[Noma] media session BFSTM playBuffer failed", err);
@@ -12573,6 +12653,7 @@ function bindMediaSession() {
     } catch (_) {}
     hardPausePersistentMedia();
     stopSilentShield();
+    stopAndroidMediaBridge();
     clearBgSessionKeepAlive();
     try {
       navigator.mediaSession.playbackState = "paused";
