@@ -11,7 +11,7 @@ const supabase =
     : null;
 
 /** Bump this every time you deploy so Settings shows you’re on the build you think. */
-const APP_VERSION = '6.12.26, added phone support (mostly) + media session fix android try #2';
+const APP_VERSION = '6.12.26, added phone support (mostly) + media session fix android try #3';
 
 let LIBRARY = [];
 /** Movies / shows / standalone songs (merged into LIBRARY with .kind). */
@@ -1982,7 +1982,8 @@ async function startSilentShield() {
         el.loop = true;
       }
       el.muted = false;
-      el.volume = 0.05; // too low → Android often hides Media Session
+      // High enough that Chrome/Android keep the notification; still inaudible under music
+      el.volume = 0.08;
     } else {
       el.volume = 0.001;
     }
@@ -3844,36 +3845,16 @@ function playBuffer(audioBuffer, offsetSeconds = 0) {
   currentSource.buffer = audioBuffer;
   currentGain = ctx.createGain();
   currentSource.connect(currentGain);
-
-  // Always hear BFSTM from the AudioContext clock (correct speed, no reload).
   currentGain.connect(ctx.destination);
 
-  // Android Media Session needs a playing HTMLMediaElement. Mirror a near-silent
-  // copy of the graph into a persistent <audio> — do not use it as the main output.
+  // Android session: separate silent HTMLAudio only (no MediaStream tap → no crackle)
   if (isAndroidDevice()) {
-    const bridge = ensureAndroidMediaBridge(ctx);
-    if (bridge?.dest) {
-      try {
-        currentGain.connect(bridge.dest);
-      } catch (_) {}
-      try {
-        bridge.el.muted = false;
-        bridge.el.volume = 0.001;
-        // Never reassign srcObject here — element is created once in ensureAndroidMediaBridge
-        const p = bridge.el.play();
-        if (p && typeof p.then === "function") {
-          p.then(() => {
-            try {
-              navigator.mediaSession.playbackState = "playing";
-            } catch (_) {}
-            updateMediaSession();
-            bindMediaSession();
-          }).catch(() => {});
-        }
-      } catch (_) {}
-    }
-    // Backup keepalive (silent loop) if stream play() is blocked
     startSilentShield().catch(() => {});
+    try {
+      navigator.mediaSession.playbackState = "playing";
+    } catch (_) {}
+    updateMediaSession();
+    bindMediaSession();
   }
 
   const now = ctx.currentTime;
@@ -11202,6 +11183,19 @@ async function playCurrent() {
   } catch (_) {}
   if (gen !== playGen) return;
 
+  // Android: start silent media element WHILE still in the user-gesture stack.
+  // After await decodeBfstm(), play() is often blocked → no Media Session on first play.
+  if (isAndroidDevice()) {
+    try {
+      kickSilentShieldSync();
+    } catch (_) {}
+    try {
+      updateMediaSession();
+      bindMediaSession();
+      navigator.mediaSession.playbackState = "playing";
+    } catch (_) {}
+  }
+
   ensurePlaybackAudioSession();
   cancelTransition(false);
   clearSoftEndTimers();
@@ -11567,6 +11561,7 @@ async function togglePlay() {
       clearBgSessionKeepAlive();
       // Same HTMLAudio kill as normal BFSTM pause (silence left after non-BFSTM)
       stopSilentShield();
+      if (typeof stopAndroidMediaBridge === "function") stopAndroidMediaBridge();
       hardPausePersistentMedia();
       try {
         if (mediaEl && mediaEl !== persistentMediaEl) mediaEl.pause();
@@ -11641,6 +11636,7 @@ async function togglePlay() {
     // persistentMediaEl looping silence.m4a — Windows then flips the SMTC
     // icon back to "playing" ~1s after pause. Kill every HTMLAudio on pause.
     stopSilentShield();
+    if (typeof stopAndroidMediaBridge === "function") stopAndroidMediaBridge();
     hardPausePersistentMedia();
     try {
       if (mediaEl && mediaEl !== persistentMediaEl) mediaEl.pause();
@@ -11772,8 +11768,12 @@ async function togglePlay() {
     pauseStopGen++; // cancel any delayed stop from pause fade
     bufferCtxSuspended = false;
     ensurePlaybackAudioSession();
+    // Sync play() in this gesture — async startSilentShield alone loses Android session
+    try {
+      kickSilentShieldSync();
+    } catch (_) {}
     await resumeAudio();
-    startSilentShield(); // Media Session + mute-switch anchor
+    startSilentShield().catch(() => {});
     playBuffer(decodedBuffer, pauseOffset);
     try {
       if ("mediaSession" in navigator) {
