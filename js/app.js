@@ -11,7 +11,7 @@ const supabase =
     : null;
 
 /** Bump this every time you deploy so Settings shows you’re on the build you think. */
-const APP_VERSION = '6.12.26, added phone support (mostly) + media session fix android try #3';
+const APP_VERSION = '6.12.26, added phone support (mostly) + media session fix android try #4';
 
 let LIBRARY = [];
 /** Movies / shows / standalone songs (merged into LIBRARY with .kind). */
@@ -1895,7 +1895,11 @@ function silentWavUri() {
   view.setUint16(34, 16, true);
   w(36, "data");
   view.setUint32(40, dataSize, true);
-  // PCM samples left as 0
+  // Android Media Session drops all-zero buffers — write a very quiet 440Hz tone
+  for (let i = 0; i < numSamples; i++) {
+    const sample = Math.sin((i * 2 * Math.PI * 440) / sampleRate) * 8; // ~ -72 dBFS
+    view.setInt16(44 + i * 2, sample | 0, true);
+  }
   _silentWavUrl = URL.createObjectURL(new Blob([buffer], { type: "audio/wav" }));
   return _silentWavUrl;
 }
@@ -2004,7 +2008,9 @@ function kickSilentShieldSync() {
       el.src = url;
       el.loop = true;
     }
-    el.volume = 0.001;
+    el.muted = false;
+    // Android ignores ~0 volume / pure digital silence for Media Session
+    el.volume = isAndroidDevice() ? 0.08 : 0.001;
     // Do not await — must run inside the Media Session / click stack
     return el.play();
   } catch (_) {
@@ -11156,6 +11162,19 @@ async function playCurrent() {
   document.body.classList.add("is-playing");
   markPlayingTrack(track.id);
 
+  // Android Media Session MUST start in this same user-gesture turn.
+  // Any await (Kawarp delay, decode) before el.play() → NotAllowedError → no session.
+  if (isAndroidDevice()) {
+    try {
+      kickSilentShieldSync();
+    } catch (_) {}
+    try {
+      bindMediaSession();
+      updateMediaSession();
+      navigator.mediaSession.playbackState = "playing";
+    } catch (_) {}
+  }
+
   // Let Kawarp paint its crossfade BEFORE decode steals the main thread.
   // (Cover img is cheap; Kawarp needs real frames — BFSTM decode blocked them → snap.)
   if (document.visibilityState === "visible") {
@@ -11183,16 +11202,13 @@ async function playCurrent() {
   } catch (_) {}
   if (gen !== playGen) return;
 
-  // Android: start silent media element WHILE still in the user-gesture stack.
-  // After await decodeBfstm(), play() is often blocked → no Media Session on first play.
+  // Android shield already kicked at top of playCurrent (user-gesture).
+  // Re-assert after unlock only — do not rely on this alone.
   if (isAndroidDevice()) {
     try {
-      kickSilentShieldSync();
-    } catch (_) {}
-    try {
-      updateMediaSession();
-      bindMediaSession();
+      startSilentShield().catch(() => {});
       navigator.mediaSession.playbackState = "playing";
+      updateMediaSession();
     } catch (_) {}
   }
 
@@ -11341,6 +11357,14 @@ async function playCurrent() {
     state.currentTime = 0;
 
     playBuffer(decodedBuffer, 0);
+    if (isAndroidDevice()) {
+      startSilentShield().catch(() => {});
+      try {
+        navigator.mediaSession.playbackState = "playing";
+      } catch (_) {}
+      updateMediaSession();
+      bindMediaSession();
+    }
     if (!$("#queue-panel")?.classList.contains("hidden")) renderQueue();
     prefetchNearbyBfstm();
   } catch (err) {
