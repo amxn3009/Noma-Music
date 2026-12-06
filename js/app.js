@@ -11,7 +11,7 @@ const supabase =
     : null;
 
 /** Bump this every time you deploy so Settings shows you’re on the build you think. */
-const APP_VERSION = '6.12.26, bug fixes, enhanced lyrics feeling.';
+const APP_VERSION = '6.12.26, bug fixes, enhanced lyrics feeling. + test to fix new scroll for android';
 
 let LIBRARY = [];
 /** Movies / shows / standalone songs (merged into LIBRARY with .kind). */
@@ -14351,7 +14351,9 @@ function bindFsLyrics() {
 
   const markLyricsUserScroll = () => {
     if (!document.body.classList.contains("fs-lyrics-open")) return;
-    // User took over → kill auto-scroll anim immediately
+    // still inside programmatic window → ignore (Android fires extra scroll/touch noise)
+    if (lyricsProgrammaticScroll || Date.now() < lyricsIgnoreScrollUntil) return;
+
     if (typeof cancelLyricsProgrammaticScroll === "function") {
       cancelLyricsProgrammaticScroll();
     } else {
@@ -14366,21 +14368,104 @@ function bindFsLyrics() {
     }
   };
 
-  // Wheel / touch start can interrupt even while a programmatic anim is running
+  // PC: wheel always means user intent
   scroller?.addEventListener("wheel", markLyricsUserScroll, { passive: true });
-  scroller?.addEventListener("touchstart", markLyricsUserScroll, { passive: true });
+
+  // Mobile: only count as user scroll after real finger movement (not every touchstart)
+  let lyricsTouchY0 = null;
+  let lyricsTouchActive = false;
+  const TOUCH_SLOP = 10; // px before we treat it as a scroll
+
+  scroller?.addEventListener(
+    "touchstart",
+    (e) => {
+      // tapping a lyric line = seek, not scroll
+      if (e.target.closest?.(".fs-lyrics-line")) {
+        lyricsTouchY0 = null;
+        lyricsTouchActive = false;
+        return;
+      }
+      if (lyricsProgrammaticScroll || Date.now() < lyricsIgnoreScrollUntil) {
+        lyricsTouchY0 = null;
+        lyricsTouchActive = false;
+        return;
+      }
+      const t = e.touches?.[0];
+      lyricsTouchY0 = t ? t.clientY : null;
+      lyricsTouchActive = true;
+    },
+    { passive: true }
+  );
+
+  scroller?.addEventListener(
+    "touchmove",
+    (e) => {
+      if (!lyricsTouchActive || lyricsTouchY0 == null) return;
+      if (lyricsProgrammaticScroll || Date.now() < lyricsIgnoreScrollUntil) return;
+      const t = e.touches?.[0];
+      if (!t) return;
+      if (Math.abs(t.clientY - lyricsTouchY0) >= TOUCH_SLOP) {
+        lyricsTouchActive = false;
+        lyricsTouchY0 = null;
+        markLyricsUserScroll();
+      }
+    },
+    { passive: true }
+  );
+
+  const endLyricsTouch = () => {
+    lyricsTouchY0 = null;
+    lyricsTouchActive = false;
+  };
+  scroller?.addEventListener("touchend", endLyricsTouch, { passive: true });
+  scroller?.addEventListener("touchcancel", endLyricsTouch, { passive: true });
+
+  // Pointer drag (pen / mouse drag on scrollbar area) — movement only
+  let lyricsPtrY0 = null;
   scroller?.addEventListener("pointerdown", (e) => {
-    // only real pointer drag on the scroller, not clicks on lines
-    if (e.target.closest?.(".fs-lyrics-line")) return;
-    markLyricsUserScroll();
+    if (e.pointerType === "touch") return; // handled above
+    if (e.target.closest?.(".fs-lyrics-line")) {
+      lyricsPtrY0 = null;
+      return;
+    }
+    if (lyricsProgrammaticScroll || Date.now() < lyricsIgnoreScrollUntil) {
+      lyricsPtrY0 = null;
+      return;
+    }
+    lyricsPtrY0 = e.clientY;
+  });
+  scroller?.addEventListener(
+    "pointermove",
+    (e) => {
+      if (lyricsPtrY0 == null) return;
+      if (lyricsProgrammaticScroll || Date.now() < lyricsIgnoreScrollUntil) return;
+      if (Math.abs(e.clientY - lyricsPtrY0) >= TOUCH_SLOP) {
+        lyricsPtrY0 = null;
+        markLyricsUserScroll();
+      }
+    },
+    { passive: true }
+  );
+  scroller?.addEventListener("pointerup", () => {
+    lyricsPtrY0 = null;
+  });
+  scroller?.addEventListener("pointercancel", () => {
+    lyricsPtrY0 = null;
   });
 
   scroller?.addEventListener(
     "scroll",
     () => {
       if (!document.body.classList.contains("fs-lyrics-open")) return;
-      // auto-scroll must NOT count as user interference
+      // auto-scroll / Android residual scroll events must NOT count
       if (lyricsProgrammaticScroll || Date.now() < lyricsIgnoreScrollUntil) return;
+      // only if user already started a gesture, or scroll moved a lot from last target
+      if (
+        lyricsLastScrollTarget != null &&
+        Math.abs(scroller.scrollTop - lyricsLastScrollTarget) < 6
+      ) {
+        return;
+      }
       lyricsUserScrollUntil = Date.now() + 3000;
       document.body.classList.add("fs-lyrics-scrolling");
     },
