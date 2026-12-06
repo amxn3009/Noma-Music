@@ -11,7 +11,7 @@ const supabase =
     : null;
 
 /** Bump this every time you deploy so Settings shows you’re on the build you think. */
-const APP_VERSION = '6.12.26, added phone support (mostly) + media session fix android try #4';
+const APP_VERSION = '6.12.26, added phone support (mostly) + media session fix android try #5';
 
 let LIBRARY = [];
 /** Movies / shows / standalone songs (merged into LIBRARY with .kind). */
@@ -1920,10 +1920,14 @@ function isAndroidDevice() {
   return /Android/i.test(navigator.userAgent || "");
 }
 
-/** Android Media Session needs a playing HTMLMediaElement.
- *  BFSTM is Web Audio only — bridge AudioContext → MediaStream → <audio>. */
+/** Android: BFSTM must play through HTMLMediaElement or Media Session stays dead.
+ *  AudioContext alone never creates a notification; a separate silent <audio>
+ *  is paused by the OS as soon as Web Audio starts. So on Android the graph is:
+ *  BufferSource → Gain → MediaStreamDestination → <audio in DOM>. */
 let androidSessionDest = null;
 let androidSessionEl = null;
+let androidUnlockOsc = null;
+let androidUnlockGain = null;
 
 function ensureAndroidMediaBridge(ctx) {
   if (!isAndroidDevice() || !ctx) return null;
@@ -1936,7 +1940,13 @@ function ensureAndroidMediaBridge(ctx) {
       androidSessionEl.setAttribute("playsinline", "");
       androidSessionEl.setAttribute("webkit-playsinline", "");
       androidSessionEl.preload = "auto";
-      androidSessionEl.loop = true; // stream is continuous; loop is harmless
+      androidSessionEl.autoplay = true;
+      androidSessionEl.muted = false;
+      androidSessionEl.volume = 1;
+      // Must be in the document for many Android Chrome builds
+      androidSessionEl.style.cssText =
+        "position:fixed;width:1px;height:1px;opacity:0;pointer-events:none;left:-99px;top:-99px";
+      document.body.appendChild(androidSessionEl);
     }
     if (androidSessionEl.srcObject !== androidSessionDest.stream) {
       androidSessionEl.srcObject = androidSessionDest.stream;
@@ -1948,16 +1958,75 @@ function ensureAndroidMediaBridge(ctx) {
   }
 }
 
+/** Call synchronously inside the first tap — starts stream + <audio>.play(). */
+function kickAndroidMediaBridgeSync() {
+  if (!isAndroidDevice()) return;
+  try {
+    const ctx = ensureAudioContext();
+    const bridge = ensureAndroidMediaBridge(ctx);
+    if (!bridge) return;
+
+    // Tiny oscillator so the MediaStream is "live" before BFSTM is decoded
+    try {
+      if (androidUnlockOsc) {
+        try {
+          androidUnlockOsc.stop();
+        } catch (_) {}
+        try {
+          androidUnlockOsc.disconnect();
+        } catch (_) {}
+        androidUnlockOsc = null;
+      }
+      if (androidUnlockGain) {
+        try {
+          androidUnlockGain.disconnect();
+        } catch (_) {}
+        androidUnlockGain = null;
+      }
+      androidUnlockGain = ctx.createGain();
+      androidUnlockGain.gain.value = 0.0008;
+      androidUnlockOsc = ctx.createOscillator();
+      androidUnlockOsc.frequency.value = 20;
+      androidUnlockOsc.connect(androidUnlockGain);
+      androidUnlockGain.connect(bridge.dest);
+      androidUnlockOsc.start();
+    } catch (_) {}
+
+    bridge.el.muted = false;
+    bridge.el.volume = 1;
+    const p = bridge.el.play();
+    if (p && typeof p.catch === "function") p.catch(() => {});
+
+    try {
+      bindMediaSession();
+      updateMediaSession();
+      navigator.mediaSession.playbackState = "playing";
+    } catch (_) {}
+  } catch (_) {}
+}
+
+function stopAndroidUnlockTone() {
+  try {
+    if (androidUnlockOsc) {
+      androidUnlockOsc.stop();
+      androidUnlockOsc.disconnect();
+    }
+  } catch (_) {}
+  try {
+    if (androidUnlockGain) androidUnlockGain.disconnect();
+  } catch (_) {}
+  androidUnlockOsc = null;
+  androidUnlockGain = null;
+}
+
 function startAndroidMediaBridge() {
   if (!isAndroidDevice()) return;
   const ctx = ensureAudioContext();
   const bridge = ensureAndroidMediaBridge(ctx);
   if (!bridge) return;
   try {
-    // Real sound comes from AudioContext.destination — keep this nearly silent
-    // so Media Session still sees a playing element without double audio / pitch drift.
     bridge.el.muted = false;
-    bridge.el.volume = 0.001;
+    bridge.el.volume = 1;
     if (bridge.el.paused) {
       const p = bridge.el.play();
       if (p && typeof p.catch === "function") p.catch(() => {});
@@ -1966,6 +2035,7 @@ function startAndroidMediaBridge() {
 }
 
 function stopAndroidMediaBridge() {
+  stopAndroidUnlockTone();
   if (!androidSessionEl) return;
   try {
     androidSessionEl.pause();
@@ -3851,16 +3921,32 @@ function playBuffer(audioBuffer, offsetSeconds = 0) {
   currentSource.buffer = audioBuffer;
   currentGain = ctx.createGain();
   currentSource.connect(currentGain);
-  currentGain.connect(ctx.destination);
 
-  // Android session: separate silent HTMLAudio only (no MediaStream tap → no crackle)
   if (isAndroidDevice()) {
-    startSilentShield().catch(() => {});
-    try {
-      navigator.mediaSession.playbackState = "playing";
-    } catch (_) {}
-    updateMediaSession();
-    bindMediaSession();
+    // Sole output path = MediaStream → <audio> so Chrome shows Media Session
+    const bridge = ensureAndroidMediaBridge(ctx);
+    stopAndroidUnlockTone();
+    if (bridge?.dest) {
+      currentGain.connect(bridge.dest);
+      try {
+        bridge.el.muted = false;
+        bridge.el.volume = 1;
+        const p = bridge.el.play();
+        if (p && typeof p.then === "function") {
+          p.then(() => {
+            try {
+              navigator.mediaSession.playbackState = "playing";
+            } catch (_) {}
+            updateMediaSession();
+            bindMediaSession();
+          }).catch(() => {});
+        }
+      } catch (_) {}
+    } else {
+      currentGain.connect(ctx.destination);
+    }
+  } else {
+    currentGain.connect(ctx.destination);
   }
 
   const now = ctx.currentTime;
@@ -11162,17 +11248,9 @@ async function playCurrent() {
   document.body.classList.add("is-playing");
   markPlayingTrack(track.id);
 
-  // Android Media Session MUST start in this same user-gesture turn.
-  // Any await (Kawarp delay, decode) before el.play() → NotAllowedError → no session.
+  // Android: open MediaStream + <audio>.play() in THIS gesture (before any await).
   if (isAndroidDevice()) {
-    try {
-      kickSilentShieldSync();
-    } catch (_) {}
-    try {
-      bindMediaSession();
-      updateMediaSession();
-      navigator.mediaSession.playbackState = "playing";
-    } catch (_) {}
+    kickAndroidMediaBridgeSync();
   }
 
   // Let Kawarp paint its crossfade BEFORE decode steals the main thread.
@@ -11358,7 +11436,7 @@ async function playCurrent() {
 
     playBuffer(decodedBuffer, 0);
     if (isAndroidDevice()) {
-      startSilentShield().catch(() => {});
+      startAndroidMediaBridge();
       try {
         navigator.mediaSession.playbackState = "playing";
       } catch (_) {}
@@ -11792,12 +11870,10 @@ async function togglePlay() {
     pauseStopGen++; // cancel any delayed stop from pause fade
     bufferCtxSuspended = false;
     ensurePlaybackAudioSession();
-    // Sync play() in this gesture — async startSilentShield alone loses Android session
-    try {
-      kickSilentShieldSync();
-    } catch (_) {}
+    if (isAndroidDevice()) {
+      kickAndroidMediaBridgeSync();
+    }
     await resumeAudio();
-    startSilentShield().catch(() => {});
     playBuffer(decodedBuffer, pauseOffset);
     try {
       if ("mediaSession" in navigator) {
@@ -15529,7 +15605,12 @@ function bindPressMinHold(root = document) {
 }
 
 function bindPlayerChrome() {
-  $("#btn-play")?.addEventListener("click", () => togglePlay());
+  $("#btn-play")?.addEventListener("click", () => {
+    if (isAndroidDevice() && !state.playing) {
+      kickAndroidMediaBridgeSync();
+    }
+    togglePlay();
+  });
   $("#btn-prev")?.addEventListener("click", prevTrack);
   $("#btn-next")?.addEventListener("click", nextTrack);
   $("#btn-loop")?.addEventListener("click", toggleLoop);
