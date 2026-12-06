@@ -11,7 +11,7 @@ const supabase =
     : null;
 
 /** Bump this every time you deploy so Settings shows you’re on the build you think. */
-const APP_VERSION = '6.12.26, added phone support (mostly) + media session fix android try #5';
+const APP_VERSION = '6.12.26, bug fixes, enhanced lyrics feeling.';
 
 let LIBRARY = [];
 /** Movies / shows / standalone songs (merged into LIBRARY with .kind). */
@@ -234,12 +234,27 @@ function applySyncedLibrary(remoteLib) {
     localStorage.setItem(LIBRARY_KEY, JSON.stringify(userLib));
   } catch {}
   if (typeof renderLibrary === "function") renderLibrary({ animate: false });
-  if (remoteLib.listenStats) {
-    const merged = mergeListenStats(loadListenStats(), remoteLib.listenStats);
-    // write without scheduling another push loop from this pull
-    try {
-      localStorage.setItem(LISTEN_STATS_KEY, JSON.stringify(merged));
-    } catch {}
+  if (remoteLib.listenStats && typeof remoteLib.listenStats === "object") {
+    const local = loadListenStats();
+    const remote = remoteLib.listenStats;
+    const remoteEmpty =
+      !(Number(remote.totalSec) > 0) &&
+      !Object.keys(remote.tracks || {}).length &&
+      !Object.keys(remote.games || {}).length &&
+      !Object.keys(remote.playlists || {}).length;
+    const localHas =
+      Number(local.totalSec) > 0 ||
+      Object.keys(local.tracks || {}).length > 0 ||
+      Object.keys(local.games || {}).length > 0;
+    // Never replace real local stats with an empty cloud blob (wake / partial row)
+    if (remoteEmpty && localHas) {
+      /* keep local */
+    } else {
+      const merged = mergeListenStats(local, remote);
+      try {
+        localStorage.setItem(LISTEN_STATS_KEY, JSON.stringify(merged));
+      } catch {}
+    }
   }
 }
 
@@ -536,33 +551,45 @@ async function syncOnRegister() {
 }
 
 let _syncDebounce = null;
+
+/** Push right away (sleep-timer / lock wake). Debounced path still used for normal edits. */
+async function flushCloudSyncNow() {
+  if (!supabase) return;
+  saveSyncMeta({ localDirtyAt: Date.now() });
+  clearTimeout(_syncDebounce);
+  _syncDebounce = null;
+  try {
+    const user = await getAuthUser();
+    if (!user) return;
+    await pushCloudSync();
+    saveSyncMeta({ localDirtyAt: 0 });
+    setProfileSyncUI({
+      status: "Gespeichert",
+      hint: "Automatisch synchronisiert",
+      last: formatSyncTime(Date.now()),
+    });
+    if (
+      typeof syncProfileForm === "function" &&
+      !$("#profile-view")?.classList.contains("hidden")
+    ) {
+      syncProfileForm();
+    }
+  } catch (e) {
+    console.warn("[Noma auto-sync]", e);
+    // keep localDirtyAt so wake / next open can retry
+  }
+}
+
 function scheduleCloudSync() {
   if (!supabase) return;
   saveSyncMeta({ localDirtyAt: Date.now() });
   clearTimeout(_syncDebounce);
-  _syncDebounce = setTimeout(async () => {
-    const user = await getAuthUser();
-    if (!user) return;
-    try {
-      await pushCloudSync();
-      setProfileSyncUI({
-        status: "Gespeichert",
-        hint: "Automatisch synchronisiert",
-        last: formatSyncTime(Date.now()),
-      });
-      if (
-        typeof syncProfileForm === "function" &&
-        !$("#profile-view")?.classList.contains("hidden")
-      ) {
-        syncProfileForm();
-      }
-    } catch (e) {
-      console.warn("[Noma auto-sync]", e);
-    }
+  _syncDebounce = setTimeout(() => {
+    void flushCloudSyncNow();
   }, 2000);
 }
 
-let pendingAuthSync = "login"; // "login" | "register" | null
+let pendingAuthSync = null; // "login" | "register" | null — only set by explicit auth UI
 
 async function initCloudAuth() {
   if (!supabase) return;
@@ -579,9 +606,21 @@ async function initCloudAuth() {
 
   supabase.auth.onAuthStateChange(async (event, session) => {
     updateAuthPanels(session?.user || null);
+    // Only real sign-in / register — not every token refresh / iOS wake
     if (event === "SIGNED_IN" && session?.user) {
-      const mode = pendingAuthSync || "login";
-      pendingAuthSync = "login";
+      const mode = pendingAuthSync;
+      pendingAuthSync = null;
+      // Ignore opportunistic SIGNED_IN when we didn't just log in (wake / refresh)
+      if (mode !== "login" && mode !== "register") {
+        // Still retry a dirty push if sleep-timer couldn't sync while locked
+        try {
+          const meta = loadSyncMeta?.() || {};
+          if (meta.localDirtyAt && typeof flushCloudSyncNow === "function") {
+            void flushCloudSyncNow();
+          }
+        } catch (_) {}
+        return;
+      }
       try {
         if (mode === "register") await syncOnRegister();
         else await syncOnLogin();
@@ -2046,16 +2085,16 @@ async function startSilentShield() {
   const el = getSilentShieldEl();
   if (!el) return;
   try {
-    // Android Media Session only surfaces when an HTMLMediaElement is actively playing.
-    // BFSTM is Web Audio only — keep a near-silent looping element alive on Android.
+    // Always give the shield a real src — PC/iOS Media Session for pure BFSTM
+    // needs a playing HTMLMediaElement. (Android alone used to set src; non-Android
+    // skipped it → play() failed → SMTC/lock controls dead until a non-BFSTM played.)
+    const url = silentWavUri();
+    if (el.src !== url) {
+      el.src = url;
+      el.loop = true;
+    }
+    el.muted = false;
     if (isAndroidDevice()) {
-      // Prefer data-URI silence (no network). Keep src stable — never reload on resume.
-      const url = silentWavUri();
-      if (el.src !== url) {
-        el.src = url;
-        el.loop = true;
-      }
-      el.muted = false;
       // High enough that Chrome/Android keep the notification; still inaudible under music
       el.volume = 0.08;
     } else {
@@ -5236,6 +5275,20 @@ async function init() {
     }
 
     syncKawarpPlayback();
+
+    // After lock / sleep-timer: credit any open listen slice, then push if dirty
+    try {
+      if (listenClock.trackKey) {
+        flushListenTime({ force: true });
+        if (!state.playing) listenClock.lastTs = 0;
+      }
+    } catch (_) {}
+    try {
+      const meta = typeof loadSyncMeta === "function" ? loadSyncMeta() : null;
+      if (meta?.localDirtyAt && typeof flushCloudSyncNow === "function") {
+        void flushCloudSyncNow();
+      }
+    } catch (_) {}
   });
 
   // pagehide fires on iOS app-switch AND real close. Full teardown here was
@@ -11251,6 +11304,16 @@ async function playCurrent() {
   // Android: open MediaStream + <audio>.play() in THIS gesture (before any await).
   if (isAndroidDevice()) {
     kickAndroidMediaBridgeSync();
+  } else {
+    // PC / iOS: start silent shield NOW (gesture). After await decode, play() is
+    // often too late for Media Session — pure BFSTM then can't pause until a
+    // non-BFSTM track has established the session.
+    try {
+      kickSilentShieldSync();
+      bindMediaSession();
+      updateMediaSession();
+      navigator.mediaSession.playbackState = "playing";
+    } catch (_) {}
   }
 
   // Let Kawarp paint its crossfade BEFORE decode steals the main thread.
@@ -11437,6 +11500,16 @@ async function playCurrent() {
     playBuffer(decodedBuffer, 0);
     if (isAndroidDevice()) {
       startAndroidMediaBridge();
+      try {
+        navigator.mediaSession.playbackState = "playing";
+      } catch (_) {}
+      updateMediaSession();
+      bindMediaSession();
+    } else {
+      // PC / iOS: keep shield + session after Web Audio start
+      try {
+        kickSilentShieldSync();
+      } catch (_) {}
       try {
         navigator.mediaSession.playbackState = "playing";
       } catch (_) {}
@@ -11872,6 +11945,10 @@ async function togglePlay() {
     ensurePlaybackAudioSession();
     if (isAndroidDevice()) {
       kickAndroidMediaBridgeSync();
+    } else {
+      try {
+        kickSilentShieldSync();
+      } catch (_) {}
     }
     await resumeAudio();
     playBuffer(decodedBuffer, pauseOffset);
@@ -13984,7 +14061,56 @@ function renderFsLyrics() {
 }
 
 let lyricsProgrammaticScroll = false;
+let lyricsIgnoreScrollUntil = 0; // block "user scroll" detection after programmatic moves
 let lastLyricsPlaybackT = 0;
+let lyricsScrollAnimId = 0;
+let lyricsLastScrollTarget = null;
+
+/** easeInOut cubic — a bit slower than default smooth scroll */
+function lyricsEaseInOut(p) {
+  return p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
+}
+
+function centerOffsetForLine(scroller, el) {
+  if (!scroller || !el) return 0;
+  return el.offsetTop + el.offsetHeight / 2 - scroller.clientHeight / 2;
+}
+
+/** Smooth scroll to `targetTop` over `durMs` (programmatic, doesn’t trip user-scroll). */
+function animateLyricsScrollTo(scroller, targetTop, durMs = 700) {
+  if (!scroller) return;
+  const from = scroller.scrollTop;
+  const to = Math.max(0, targetTop);
+  if (Math.abs(to - from) < 1) {
+    scroller.scrollTop = to;
+    return;
+  }
+  cancelAnimationFrame(lyricsScrollAnimId);
+  const t0 = performance.now();
+  lyricsProgrammaticScroll = true;
+  lyricsIgnoreScrollUntil = Date.now() + Math.max(180, durMs + 80);
+  const step = (now) => {
+    const p = Math.min(1, (now - t0) / durMs);
+    const e = lyricsEaseInOut(p);
+    scroller.scrollTop = from + (to - from) * e;
+    if (p < 1) {
+      lyricsScrollAnimId = requestAnimationFrame(step);
+    } else {
+      clearTimeout(window.__lyricsProgTimer);
+      window.__lyricsProgTimer = setTimeout(() => {
+        lyricsProgrammaticScroll = false;
+      }, 80);
+    }
+  };
+  lyricsScrollAnimId = requestAnimationFrame(step);
+}
+
+function cancelLyricsProgrammaticScroll() {
+  cancelAnimationFrame(lyricsScrollAnimId);
+  lyricsScrollAnimId = 0;
+  clearTimeout(window.__lyricsProgTimer);
+  lyricsProgrammaticScroll = false;
+}
 
 function updateFsLyricsHighlight(forceScroll = false) {
   if (!document.body.classList.contains("fs-lyrics-open")) return;
@@ -14017,12 +14143,7 @@ function updateFsLyricsHighlight(forceScroll = false) {
   }
 
   // Index jumped backward a lot → treat as loop even if time check was soft
-  if (
-    !loopJump &&
-    prevIdx >= 0 &&
-    idx >= 0 &&
-    idx < prevIdx - 1
-  ) {
+  if (!loopJump && prevIdx >= 0 && idx >= 0 && idx < prevIdx - 1) {
     loopJump = true;
   }
 
@@ -14038,19 +14159,27 @@ function updateFsLyricsHighlight(forceScroll = false) {
 
   if (lineChanged) {
     // Loop wrap: kill CSS transitions for one frame so active/past snap
-    // fully (no fade/scale cut). Normal line steps keep the soft anim.
     if (loopJump) {
       nodes.forEach((el) => {
         el.style.transition = "none";
-        el.classList.remove("is-glow");
+        el.classList.remove("is-glow", "is-leaving");
       });
     }
 
     nodes.forEach((el, i) => {
       const on = i === idx;
       const was = el.classList.contains("is-active");
+      // outgoing → blur handoff
+      if (was && !on && !loopJump) {
+        el.classList.add("is-leaving");
+        const clearLeaving = () => el.classList.remove("is-leaving");
+        el.addEventListener("transitionend", clearLeaving, { once: true });
+        setTimeout(clearLeaving, 800);
+      }
       el.classList.toggle("is-active", on);
       el.classList.toggle("is-past", idx >= 0 && i < idx);
+      if (on) el.classList.remove("is-leaving");
+
       if (on && !was) {
         el.classList.remove("is-glow");
         if (!loopJump) {
@@ -14061,100 +14190,118 @@ function updateFsLyricsHighlight(forceScroll = false) {
             () => el.classList.remove("is-glow"),
             { once: true }
           );
-
-          // Last line of a loopable track: pre-glow the line we'll land on
-          // so the wrap feels continuous (no cold cut).
-          const isLast = idx === data.lines.length - 1;
-          if (isLast && typeof currentTrackSupportsXLoops === "function" && currentTrackSupportsXLoops()) {
-            const loopSec =
-              typeof getLoopStartSec === "function" ? getLoopStartSec() : 0;
-            let jumpIdx = -1;
-            for (let j = 0; j < data.lines.length; j++) {
-              if (data.lines[j].tSec <= loopSec + 0.02) jumpIdx = j;
-              else break;
-            }
-            if (jumpIdx >= 0 && jumpIdx !== idx) {
-              const jumpEl = nodes[jumpIdx];
-              if (jumpEl) {
-                jumpEl.classList.remove("is-glow");
-                void jumpEl.offsetWidth;
-                jumpEl.classList.add("is-glow");
-                jumpEl.addEventListener(
-                  "animationend",
-                  () => jumpEl.classList.remove("is-glow"),
-                  { once: true }
-                );
-              }
-            }
-          }
         }
-      } else if (!on) {
-        // Keep pre-glow on the upcoming loop target while last line is still active
-        const isLastActive = idx === data.lines.length - 1;
-        let keepGlow = false;
-        if (isLastActive && typeof currentTrackSupportsXLoops === "function" && currentTrackSupportsXLoops()) {
-          const loopSec =
-            typeof getLoopStartSec === "function" ? getLoopStartSec() : 0;
-          let jumpIdx = -1;
-          for (let j = 0; j < data.lines.length; j++) {
-            if (data.lines[j].tSec <= loopSec + 0.02) jumpIdx = j;
-            else break;
-          }
-          keepGlow = i === jumpIdx;
-        }
-        if (!keepGlow) el.classList.remove("is-glow");
       }
     });
-    lyricsActiveIndex = idx;
 
     if (loopJump) {
-      // force layout with transitions still off, then restore
-      void ($("#fs-lyrics-list")?.offsetWidth);
       requestAnimationFrame(() => {
         nodes.forEach((el) => {
           el.style.transition = "";
         });
       });
     }
-  } else if (forceScroll) {
+
+    lyricsActiveIndex = idx;
+  } else {
+    // Keep past/active classes in sync even without index change
     nodes.forEach((el, i) => {
       el.classList.toggle("is-active", i === idx);
       el.classList.toggle("is-past", idx >= 0 && i < idx);
-      el.classList.remove("is-glow");
     });
   }
 
-  // Auto-scroll only when needed
-  if (!lineChanged && !forceScroll) return;
+  // ── Scroll: center active, pre-scroll only near end of line ──
   if (manual && !forceScroll) return;
 
   const scroller = $("#fs-lyrics-scroll");
   if (!scroller) return;
 
-  // Instant for force / loop / big jumps
   const instant = forceScroll || loopJump;
 
-  lyricsProgrammaticScroll = true;
-  if (idx < 0) {
-    scroller.scrollTo({ top: 0, behavior: instant ? "auto" : "smooth" });
-  } else {
-    const active = nodes[idx];
-    if (!active) {
-      lyricsProgrammaticScroll = false;
-      return;
-    }
-    const target =
-      active.offsetTop + active.offsetHeight / 2 - scroller.clientHeight / 2;
-    scroller.scrollTo({
-      top: Math.max(0, target),
-      behavior: instant ? "auto" : "smooth",
-    });
+  // Gaps
+  let arrivedGap = Infinity;
+  if (idx > 0) {
+    arrivedGap =
+      (Number(data.lines[idx].tSec) || 0) -
+      (Number(data.lines[idx - 1].tSec) || 0);
+  }
+  let nextGap = Infinity;
+  if (idx >= 0 && idx < data.lines.length - 1) {
+    nextGap =
+      (Number(data.lines[idx + 1].tSec) || 0) -
+      (Number(data.lines[idx].tSec) || 0);
   }
 
-  clearTimeout(window.__lyricsProgTimer);
-  window.__lyricsProgTimer = setTimeout(() => {
-    lyricsProgrammaticScroll = false;
-  }, instant ? 50 : 450);
+  let targetTop = 0;
+  if (idx < 0) {
+    targetTop = 0;
+  } else {
+    const active = nodes[idx];
+    if (!active) return;
+    const yActive = centerOffsetForLine(scroller, active);
+    targetTop = yActive;
+
+    // Pre-scroll only in a lead window BEFORE the next line
+    // (not from the start of the current line)
+    const next = data.lines[idx + 1];
+    const nextEl = nodes[idx + 1];
+    if (next && nextEl && !instant) {
+      const t0 = Number(data.lines[idx].tSec) || 0;
+      const t1 = Number(next.tSec) || 0;
+      const gap = Math.max(0.05, t1 - t0);
+      // Prefer ~1.1s lead; if gap is smaller, use most of the gap so it can catch up
+      const LEAD_MAX = 1.1;
+      const lead = Math.min(LEAD_MAX, Math.max(0.18, gap * 0.6));
+      const startAt = t1 - lead;
+      if (t >= startAt) {
+        const p = Math.min(1, Math.max(0, (t - startAt) / lead));
+        const e = lyricsEaseInOut(p);
+        const yNext = centerOffsetForLine(scroller, nextEl);
+        targetTop = yActive + (yNext - yActive) * e;
+      }
+    }
+  }
+
+  if (instant) {
+    cancelLyricsProgrammaticScroll();
+    lyricsProgrammaticScroll = true;
+    lyricsIgnoreScrollUntil = Date.now() + 160;
+    scroller.scrollTop = Math.max(0, targetTop);
+    lyricsLastScrollTarget = targetTop;
+    clearTimeout(window.__lyricsProgTimer);
+    window.__lyricsProgTimer = setTimeout(() => {
+      lyricsProgrammaticScroll = false;
+    }, 50);
+    return;
+  }
+
+  // Between line changes: gently follow the (usually still-centered) target
+  if (!lineChanged) {
+    if (
+      lyricsLastScrollTarget != null &&
+      Math.abs(targetTop - lyricsLastScrollTarget) < 0.75
+    ) {
+      return;
+    }
+    lyricsLastScrollTarget = targetTop;
+    lyricsProgrammaticScroll = true;
+    lyricsIgnoreScrollUntil = Date.now() + 160;
+    scroller.scrollTop = Math.max(0, targetTop);
+    clearTimeout(window.__lyricsProgTimer);
+    window.__lyricsProgTimer = setTimeout(() => {
+      lyricsProgrammaticScroll = false;
+    }, 100);
+    return;
+  }
+
+  // Line just changed → ease to new center (faster if lines are tight)
+  lyricsLastScrollTarget = targetTop;
+  const shortGap =
+    (Number.isFinite(arrivedGap) && arrivedGap < 0.9) ||
+    (Number.isFinite(nextGap) && nextGap < 0.9);
+  const dur = shortGap ? 200 : 560;
+  animateLyricsScrollTo(scroller, targetTop, dur);
 }
 
 function bindFsLyrics() {
@@ -14201,12 +14348,39 @@ function bindFsLyrics() {
   });
 
   const scroller = $("#fs-lyrics-scroll");
+
+  const markLyricsUserScroll = () => {
+    if (!document.body.classList.contains("fs-lyrics-open")) return;
+    // User took over → kill auto-scroll anim immediately
+    if (typeof cancelLyricsProgrammaticScroll === "function") {
+      cancelLyricsProgrammaticScroll();
+    } else {
+      cancelAnimationFrame(lyricsScrollAnimId);
+      lyricsScrollAnimId = 0;
+      lyricsProgrammaticScroll = false;
+    }
+    lyricsUserScrollUntil = Date.now() + 3000;
+    document.body.classList.add("fs-lyrics-scrolling");
+    if (typeof updateFsLyricsHighlight === "function") {
+      updateFsLyricsHighlight(false);
+    }
+  };
+
+  // Wheel / touch start can interrupt even while a programmatic anim is running
+  scroller?.addEventListener("wheel", markLyricsUserScroll, { passive: true });
+  scroller?.addEventListener("touchstart", markLyricsUserScroll, { passive: true });
+  scroller?.addEventListener("pointerdown", (e) => {
+    // only real pointer drag on the scroller, not clicks on lines
+    if (e.target.closest?.(".fs-lyrics-line")) return;
+    markLyricsUserScroll();
+  });
+
   scroller?.addEventListener(
     "scroll",
     () => {
       if (!document.body.classList.contains("fs-lyrics-open")) return;
       // auto-scroll must NOT count as user interference
-      if (lyricsProgrammaticScroll) return;
+      if (lyricsProgrammaticScroll || Date.now() < lyricsIgnoreScrollUntil) return;
       lyricsUserScrollUntil = Date.now() + 3000;
       document.body.classList.add("fs-lyrics-scrolling");
     },
@@ -16897,6 +17071,12 @@ function fireSleepTimer() {
       document.body.classList.remove("is-playing");
     }
     resetPlayerToIdle();
+  } catch (_) {}
+
+  // iOS often freezes 2s debounce while locked — push stats now if we can
+  try {
+    if (typeof flushCloudSyncNow === "function") void flushCloudSyncNow();
+    else if (typeof scheduleCloudSync === "function") scheduleCloudSync();
   } catch (_) {}
 
   try {
