@@ -20,7 +20,7 @@
       },
       {
         "id": "gta6-blood-in-your-eyes",
-        "title": "Blood In Your Eyes ft ",
+        "title": "Blood In Your Eyes (ft Tove Lo)",
         "file": "Assets/Games/GTA6/Tracks/Blood In Your Eyes.opus",
         "fileIos": "Assets/Games/GTA6/Tracks/Blood In Your Eyes.m4a",
         "xLoops": false,
@@ -28,11 +28,19 @@
       },
       {
         "id": "gta6-go-easy",
-        "title": "Go Easy",
+        "title": "Go Easy (ft Dua Lipa)",
         "file": "Assets/Games/GTA6/Tracks/Go Easy.opus",
         "fileIos": "Assets/Games/GTA6/Tracks/Go Easy.m4a",
         "xLoops": false,
         "duration": 191.509
+      },
+      {
+        "id": "gta6-burn-this-shit-down",
+        "title": "Burn This Shit Down (ft Travis Scott)",
+        "file": "Assets/Games/GTA6/Tracks/Burn This Shit Down.opus",
+        "fileIos": "Assets/Games/GTA6/Tracks/Burn This Shit Down.m4a",
+        "xLoops": false,
+        "duration": 260.011
       }
     ]
   },

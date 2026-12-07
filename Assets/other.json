@@ -743,6 +743,30 @@
         "duration": 251.328
       }
     ]
+  },
+
+  {
+    "id": "the_end_of_the_world",
+    "kind": "song",
+    "title": "The End Of The World (From “Avengers： Doomsday”)",
+    "album": "SIENNA SPIRO",
+    "short": "SIENNA SPIRO",
+    "fullscreenName": "SIENNA SPIRO",
+    "cover": "Assets/OtherSongs/AlbumCovers/The End Of The World - SIENNA SPRIO.jpg",
+    "tracks": [
+      {
+        "id": "main",
+        "title": "The End Of The World (From “Avengers： Doomsday”)",
+        "file": "Assets/OtherSongs/Songs/The End Of The World (From “Avengers： Doomsday”).opus",
+        "fileIos": "Assets/OtherSongs/Songs/The End Of The World (From “Avengers： Doomsday”).m4a",
+        "cover": "Assets/OtherSongs/AlbumCovers/The End Of The World - SIENNA SPRIO.jpg",
+        "album": "SIENNA SPIRO",
+        "short": "SIENNA SPIRO",
+        "fullscreenName": "SIENNA SPIRO",
+        "xLoops": false,
+        "duration": 170.731
+      }
+    ]
   }
 ]
 }

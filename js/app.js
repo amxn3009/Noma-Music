@@ -11,7 +11,7 @@ const supabase =
     : null;
 
 /** Bump this every time you deploy so Settings shows you’re on the build you think. */
-const APP_VERSION = '6.12.26, bug fixes, enhanced lyrics feeling. + test to fix new scroll for android';
+const APP_VERSION = '8.12.26, added 2 new songs w lyrics';
 
 let LIBRARY = [];
 /** Movies / shows / standalone songs (merged into LIBRARY with .kind). */
