@@ -11,7 +11,7 @@ const supabase =
     : null;
 
 /** Bump this every time you deploy so Settings shows you’re on the build you think. */
-const APP_VERSION = '14.12.26, added holy rich lyrics, still one bug known: when rich lyrics get blurred out the anim lags.';
+const APP_VERSION = '14.12.26, added holy rich lyrics, still one bug known: when rich lyrics get blurred out the anim lags. + added setting to show rich lyrics as normal ones.';
 
 let LIBRARY = [];
 /** Movies / shows / standalone songs (merged into LIBRARY with .kind). */
@@ -51,6 +51,8 @@ const DEFAULT_SETTINGS = {
     quickAddPlaylistId: "favorites",
     lyricsAutoOpen: true, // false = only open via mic button
     letterWave: true,     // Rich lyrics per-letter float
+    // Device-only (not cloud-synced): render rich lyrics as standard (low-end)
+    richAsStandard: false,
 };
 
 const LIBRARY_KEY = "noma-library-v1";
@@ -173,6 +175,7 @@ function getDeviceId() {
 function settingsForSync() {
   const s = { ...(typeof settings !== "undefined" ? settings : {}) };
   delete s.volume;
+  delete s.richAsStandard; // per-device / low-end; never push to cloud
   return s;
 }
 
@@ -183,8 +186,11 @@ function applySyncedSettings(remoteSettings) {
     typeof settings !== "undefined" && typeof settings.volume === "number"
       ? settings.volume
       : undefined;
+  const localRichAsStd =
+    typeof settings !== "undefined" ? !!settings.richAsStandard : false;
   Object.assign(settings, remoteSettings);
   if (localVol !== undefined) settings.volume = localVol;
+  settings.richAsStandard = localRichAsStd;
   if (typeof saveSettings === "function") saveSettings();
   else {
     try {
@@ -1700,6 +1706,10 @@ function loadSettings() {
       typeof parsed.letterWave === "boolean"
         ? parsed.letterWave
         : DEFAULT_SETTINGS.letterWave;
+    settings.richAsStandard =
+      typeof parsed.richAsStandard === "boolean"
+        ? parsed.richAsStandard
+        : DEFAULT_SETTINGS.richAsStandard;
     settings.showTooltips =
       typeof parsed.showTooltips === "boolean"
         ? parsed.showTooltips
@@ -14099,7 +14109,9 @@ function renderFsLyrics() {
     return;
   }
 
-  const rich = !!data.rich;
+  // Per-device: richAsStandard forces the cheap standard path
+  // (still show bg / background lines as plain secondary text)
+  const rich = !!data.rich && !settings.richAsStandard;
 
   list.innerHTML = data.lines
     .map((ln, i) => {
@@ -14107,7 +14119,16 @@ function renderFsLyrics() {
       if (rich && ln.words && ln.words.length) {
         return `<div class="fs-lyrics-line is-rich align-${align}" data-i="${i}" data-rich="1"></div>`;
       }
-      return `<div class="fs-lyrics-line align-${align}" data-i="${i}">${formatLyricLineHtml(ln.text)}</div>`;
+      let bgHtml = "";
+      if (Array.isArray(ln.bg) && ln.bg.length) {
+        bgHtml = ln.bg
+          .map(
+            (part) =>
+              `<span class="rich-bg">${formatLyricLineHtml(part.text)}</span>`
+          )
+          .join("");
+      }
+      return `<div class="fs-lyrics-line align-${align}" data-i="${i}">${formatLyricLineHtml(ln.text)}${bgHtml}</div>`;
     })
     .join("");
 
@@ -17452,6 +17473,18 @@ function bindSettings() {
     saveSettings();
   });
 
+  $("#setting-rich-as-standard")?.addEventListener("change", (e) => {
+    settings.richAsStandard = !!e.target.checked;
+    saveSettings();
+    // Re-render if lyrics are open so the switch applies immediately
+    if (typeof renderFsLyrics === "function" && document.body.classList.contains("fs-lyrics-open")) {
+      renderFsLyrics();
+      if (typeof updateFsLyricsHighlight === "function") {
+        updateFsLyricsHighlight(typeof getPlaybackPosition === "function" ? getPlaybackPosition() : 0);
+      }
+    }
+  });
+
   $("#setting-show-tooltips")?.addEventListener("change", (e) => {
     settings.showTooltips = !!e.target.checked;
     saveSettings();
@@ -17611,6 +17644,9 @@ function syncSettingsForm() {
 
   const lw = $("#setting-letter-wave");
   if (lw) lw.checked = settings.letterWave !== false;
+
+  const ras = $("#setting-rich-as-standard");
+  if (ras) ras.checked = !!settings.richAsStandard;
 
   const tips = $("#setting-show-tooltips");
   if (tips) tips.checked = settings.showTooltips !== false;
