@@ -11,7 +11,7 @@ const supabase =
     : null;
 
 /** Bump this every time you deploy so Settings shows you’re on the build you think. */
-const APP_VERSION = '8.12.26, added 2 new songs w lyrics';
+const APP_VERSION = '14.12.26, added holy rich lyrics, still one bug known: when rich lyrics get blurred out the anim lags.';
 
 let LIBRARY = [];
 /** Movies / shows / standalone songs (merged into LIBRARY with .kind). */
@@ -50,6 +50,7 @@ const DEFAULT_SETTINGS = {
     quickAddEnabled: false,
     quickAddPlaylistId: "favorites",
     lyricsAutoOpen: true, // false = only open via mic button
+    letterWave: true,     // Rich lyrics per-letter float
 };
 
 const LIBRARY_KEY = "noma-library-v1";
@@ -707,6 +708,7 @@ function bindProfileAuth() {
 let LYRICS_DB = {}; // key → { lines: [{ tSec, text }] }
 let lyricsUserScrollUntil = 0;
 let lyricsActiveIndex = -1;
+let lyricsPrevActiveKey = "";
 
 let lyricsPreferOpen = false; // user turned lyrics on at least once this session / last state
 let lastLyricsTrackKey = "";
@@ -739,6 +741,30 @@ function currentTrackHasLyrics() {
   return !!(data && data.lines && data.lines.length);
 }
 
+function toSec(v) {
+  if (typeof v === "number" && Number.isFinite(v)) return v;
+  return parseLyricTime(v);
+}
+
+function normalizeWords(words) {
+  if (!Array.isArray(words)) return undefined;
+  return words.map((w) => {
+    const out = {
+      tSec: toSec(w.t),
+      teSec: toSec(w.te != null ? w.te : w.end),
+      text: String(w.text ?? ""),
+    };
+    if (Array.isArray(w.chars) && w.chars.length) {
+      out.chars = w.chars.map((c) => ({
+        tSec: toSec(c.t),
+        teSec: toSec(c.te != null ? c.te : c.end),
+        text: String(c.text ?? ""),
+      }));
+    }
+    return out;
+  });
+}
+
 async function loadLyricsDb() {
   try {
     const res = await fetch("Assets/lyrics.json", { cache: "no-cache" });
@@ -747,13 +773,33 @@ async function loadLyricsDb() {
     const out = {};
     for (const [key, val] of Object.entries(raw || {})) {
       const lines = (val.lines || [])
-        .map((ln) => ({
-          tSec: typeof ln.t === "number" ? ln.t : parseLyricTime(ln.t),
-          text: String(ln.text || ""),
-        }))
-        .filter((ln) => ln.text)
+        .map((ln) => {
+          const row = {
+            tSec: typeof ln.t === "number" ? ln.t : parseLyricTime(ln.t),
+            text: String(ln.text || ""),
+          };
+          if (ln.te != null || ln.end != null) {
+            row.teSec = toSec(ln.te != null ? ln.te : ln.end);
+          }
+          if (ln.align) row.align = String(ln.align);
+          const words = normalizeWords(ln.words);
+          if (words && words.length) row.words = words;
+          if (Array.isArray(ln.bg) && ln.bg.length) {
+            row.bg = ln.bg.map((b) => ({
+              tSec: toSec(b.t),
+              teSec: toSec(b.te != null ? b.te : b.end),
+              text: String(b.text || ""),
+              words: normalizeWords(b.words),
+            }));
+          }
+          return row;
+        })
+        .filter((ln) => ln.text || (ln.words && ln.words.length))
         .sort((a, b) => a.tSec - b.tSec);
-      if (lines.length) out[key] = { lines };
+      if (lines.length) {
+        const rich = val.mode === "rich" || lines.some((l) => l.words && l.words.length);
+        out[key] = { lines, rich: !!rich };
+      }
     }
     LYRICS_DB = out;
   } catch (e) {
@@ -1650,6 +1696,10 @@ function loadSettings() {
       typeof parsed.lyricsAutoOpen === "boolean"
         ? parsed.lyricsAutoOpen
         : DEFAULT_SETTINGS.lyricsAutoOpen;
+    settings.letterWave =
+      typeof parsed.letterWave === "boolean"
+        ? parsed.letterWave
+        : DEFAULT_SETTINGS.letterWave;
     settings.showTooltips =
       typeof parsed.showTooltips === "boolean"
         ? parsed.showTooltips
@@ -4615,12 +4665,8 @@ function toggleFullscreen() {
       closeQueuePanel({ animate: false });
     }
 
-        // Lyrics: reopen if user had them on before and setting allows
-    if (
-      settings.lyricsAutoOpen !== false &&
-      lyricsPreferOpen &&
-      currentTrackHasLyrics()
-    ) {
+    // Lyrics: reopen if they were open last time in FS
+    if (lyricsPreferOpen && currentTrackHasLyrics()) {
       setFsLyricsOpen(true);
     } else {
       setFsLyricsOpen(false);
@@ -4644,13 +4690,15 @@ function toggleFullscreen() {
     // Freeze side-panel layout for the whole exit anim (queue OR lyrics).
     // Cover stays where it was; center snap happens only on next open.
     const hadLyrics = document.body.classList.contains("fs-lyrics-open");
+    // Remember lyrics panel for next FS open
+    if (hadLyrics) lyricsPreferOpen = true;
     if (hadExpanded || hadLyrics) {
       document.body.classList.add("fs-closing-layout");
     }
     // Keep fs-queue-open / fs-lyrics-open until layout freeze is on, then strip open
     document.body.classList.remove("fs-open");
     document.body.classList.remove("fs-queue-open");
-    setFsLyricsOpen(false);
+    setFsLyricsOpen(false); // does not clear lyricsPreferOpen (fromUser=false)
     document.body.classList.remove("fs-lyrics-open");
     document.body.classList.add("fs-leaving");
     $("#btn-fs-queue-chip")?.classList.add("hidden");
@@ -14050,14 +14098,31 @@ function renderFsLyrics() {
     list.innerHTML = `<div class="fs-lyrics-line" style="opacity:0.5">Keine Lyrics</div>`;
     return;
   }
+
+  const rich = !!data.rich;
+
   list.innerHTML = data.lines
-    .map(
-      (ln, i) =>
-        `<div class="fs-lyrics-line" data-i="${i}">${formatLyricLineHtml(ln.text)}</div>`
-    )
+    .map((ln, i) => {
+      const align = ln.align === "right" || ln.align === "center" ? ln.align : "left";
+      if (rich && ln.words && ln.words.length) {
+        return `<div class="fs-lyrics-line is-rich align-${align}" data-i="${i}" data-rich="1"></div>`;
+      }
+      return `<div class="fs-lyrics-line align-${align}" data-i="${i}">${formatLyricLineHtml(ln.text)}</div>`;
+    })
     .join("");
+
   lyricsActiveIndex = -1;
   lastLyricsPlaybackT = 0;
+  lyricsPrevActiveKey = "";
+
+  if (rich) {
+    const nodes = list.querySelectorAll(".fs-lyrics-line[data-rich]");
+    nodes.forEach((el) => {
+      const i = Number(el.dataset.i);
+      const ln = data.lines[i];
+      if (ln) buildRichLineDom(el, ln);
+    });
+  }
 }
 
 let lyricsProgrammaticScroll = false;
@@ -14112,6 +14177,744 @@ function cancelLyricsProgrammaticScroll() {
   lyricsProgrammaticScroll = false;
 }
 
+function easeInOutCubic(x) {
+  return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+}
+function easeOutCubic(x) {
+  return 1 - Math.pow(1 - x, 3);
+}
+
+/** Expand words (+ optional chars) into per-letter units + inter-word spaces */
+function richUnitsFromLine(ln) {
+  const out = [];
+  const words = ln.words || [];
+  for (let wi = 0; wi < words.length; wi++) {
+    const w = words[wi];
+    const parts = w.chars && w.chars.length
+      ? w.chars
+      : [{ tSec: w.tSec, teSec: w.teSec, text: w.text }];
+    parts.forEach((c, ci) => {
+      const raw = String(c.text || "").replace(/\s+$/g, "");
+      const graphemes = Array.from(raw);
+      const t0 = c.tSec;
+      const t1 = Math.max(t0 + 0.02, c.teSec);
+      const step = (t1 - t0) / Math.max(1, graphemes.length);
+      graphemes.forEach((ch, gi) => {
+        out.push({
+          t: t0 + gi * step,
+          te: t0 + (gi + 1) * step,
+          text: ch,
+          wordT: w.tSec,
+          wordTe: w.teSec,
+          wordDur: Math.max(0.02, w.teSec - w.tSec),
+          wordStart: ci === 0 && gi === 0,
+        });
+      });
+    });
+    if (wi < words.length - 1) {
+      out.push({
+        t: w.teSec,
+        te: Math.max(w.teSec + 0.02, words[wi + 1].tSec),
+        text: " ",
+        wordT: w.tSec,
+        wordTe: w.teSec,
+        wordDur: Math.max(0.02, w.teSec - w.tSec),
+        wordStart: false,
+      });
+    }
+  }
+  return out;
+}
+
+/** Soft-edge glyph fill (canvas). Glow only on lit pixels — BL-style, pure 2D. */
+let _richGlowMul = 1;
+const _softGlyphCanvas = document.createElement("canvas");
+const _softGlyphCtx = _softGlyphCanvas.getContext("2d", { willReadFrequently: false });
+
+/** Real note icon for canvas fill (matches DOM dim layer). */
+const _noteImg = new Image();
+_noteImg.decoding = "async";
+_noteImg.src = "/Assets/Common/note.svg";
+
+const _loopImg = new Image();
+_loopImg.decoding = "async";
+_loopImg.src = "/Assets/Common/loop.svg";
+
+/** Where the DOM puts the text baseline inside a .rich-ch box (layout px). */
+const _baselineCache = new Map();
+
+function richBaseline(font) {
+  let base = _baselineCache.get(font);
+  if (base != null) return base;
+  const box = document.createElement("span");
+  box.style.cssText =
+    "position:absolute;left:-9999px;top:0;visibility:hidden;white-space:nowrap;";
+  box.style.font = font;
+  box.style.lineHeight = "1.35"; // must be set after font
+  const mark = document.createElement("span");
+  mark.style.cssText = "display:inline-block;width:0;height:0;vertical-align:baseline;";
+  box.append("Hg", mark);
+  document.body.appendChild(box);
+  base = mark.getBoundingClientRect().top - box.getBoundingClientRect().top;
+  box.remove();
+  _baselineCache.set(font, base);
+  return base;
+}
+document.fonts?.addEventListener?.("loadingdone", () => _baselineCache.clear());
+
+function ensureRichLineCanvas(el) {
+  if (el._richCanvas && el._richCanvas.isConnected) return el._richCanvas;
+  const c = document.createElement("canvas");
+  c.className = "rich-line-canvas";
+  c.setAttribute("aria-hidden", "true");
+  el.style.position = el.style.position || "relative";
+  el.appendChild(c);
+  el._richCanvas = c;
+  return c;
+}
+
+function paintRichLineCanvas(el, t, mode, letterWaveOn) {
+  const units = el._units;
+  const chars = el._chars;
+  if (!units || !chars || !chars.length) return;
+
+  const canvas = ensureRichLineCanvas(el);
+  const rect = el.getBoundingClientRect();
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  // Layout size (pre-transform) so parent scale(1.02) doesn't double-scale the bitmap
+  const layoutW = Math.max(1, el.offsetWidth || 1);
+  const layoutH = Math.max(1, el.offsetHeight || 1);
+  // Snap scale when very close to 1 so CSS scale transitions don’t skew glyph boxes
+  let scaleX = rect.width / layoutW;
+  let scaleY = rect.height / layoutH;
+  if (Math.abs(scaleX - 1) < 0.004) scaleX = 1;
+  if (Math.abs(scaleY - 1) < 0.004) scaleY = 1;
+  const w = layoutW;
+  const h = layoutH;
+  if (canvas.width !== Math.ceil(w * dpr) || canvas.height !== Math.ceil(h * dpr)) {
+    canvas.width = Math.ceil(w * dpr);
+    canvas.height = Math.ceil(h * dpr);
+    canvas.style.width = w + "px";
+    canvas.style.height = h + "px";
+  }
+  const ctx = canvas.getContext("2d");
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, w, h);
+
+  const releasing = !!el._releaseAt;
+  if (mode !== "active" && !releasing) {
+    canvas.style.opacity = "0";
+    return;
+  }
+  // Line CSS already eases to past opacity (0.38) + blur.
+  // Keep canvas fully drawn under that — do NOT fade canvas opacity
+  // (that made the line go invisible, then jump back when DOM took over).
+  const keep = el._releaseKeep != null ? el._releaseKeep : 1;
+  _richGlowMul = releasing ? keep : 1; // only the glow softens
+  canvas.style.opacity = "1";
+  ctx.globalAlpha = 1;
+
+  paintUnitGroup(ctx, units, chars, t, rect.left, rect.top, scaleX, scaleY);
+
+  if (el._bgGroups) {
+    for (const g of el._bgGroups) {
+      if (g?.units && g?.chars) {
+        paintUnitGroup(ctx, g.units, g.chars, t, rect.left, rect.top, scaleX, scaleY);
+      }
+    }
+  }
+  ctx.globalAlpha = 1;
+}
+
+function paintUnitGroup(ctx, units, chars, t, elLeft, elTop, scaleX = 1, scaleY = 1) {
+  const sx = scaleX || 1;
+  const sy = scaleY || 1;
+  // Pass 1: dim base (replaces hidden DOM dim — same surface as bright)
+  for (let i = 0; i < units.length; i++) {
+    const u = units[i];
+    const chEl = chars[i];
+    if (!chEl || !u) continue;
+
+    const cr = chEl.getBoundingClientRect();
+    let x = (cr.left - elLeft) / sx;
+    let y = (cr.top - elTop) / sy;
+    let cw = cr.width / sx;
+    let ch = cr.height / sy;
+    if (cw < 0.5 || ch < 0.5) continue;
+
+    const isNote = chEl.classList.contains("is-note");
+    const isLoop = chEl.classList.contains("is-loop");
+
+    const em = parseFloat(getComputedStyle(chEl).fontSize) || ch || 16;
+    const wEl = chEl.parentElement;
+    const waveTy = (chEl._waveTy || 0) * em;
+    const waveSc = chEl._waveSc || 1;
+    const pTx = (wEl && wEl._pulseTx) || 0;
+    const pTy = (wEl && wEl._pulseTy) || 0;
+    const pSx = (wEl && wEl._pulseScX) || 1;
+    const pSy = (wEl && wEl._pulseScY) || 1;
+    ctx.save();
+    // Word pulse: whole word around one shared center
+    if (pSx !== 1 || pSy !== 1 || pTx || pTy) {
+      const wr = wEl.getBoundingClientRect();
+      const wcx = (wr.left + wr.width / 2 - elLeft) / sx;
+      const wcy = (wr.top + wr.height / 2 - elTop) / sy;
+      ctx.translate(wcx + pTx * em, wcy + pTy * em);
+      ctx.scale(pSx, pSy);
+      ctx.translate(-wcx, -wcy);
+    }
+    // Letter wave: each letter around its own center
+    if (waveSc !== 1 || waveTy) {
+      const cx = x + cw * 0.5;
+      const cy = y + ch * 0.5;
+      ctx.translate(cx, cy + waveTy);
+      ctx.scale(waveSc, waveSc);
+      ctx.translate(-cx, -cy);
+    }
+
+    if (isNote || isLoop) {
+      drawDimIcon(ctx, isNote ? _noteImg : _loopImg, x, y, cw, ch);
+      ctx.restore();
+      continue;
+    }
+
+    const glyph = (u.text === " " ? "\u00a0" : u.text) || "";
+    if (!glyph || glyph === "\u00a0") {
+      ctx.restore();
+      continue;
+    }
+    const cs = getComputedStyle(chEl);
+    const font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+    drawDimGlyph(ctx, glyph, x, y, cw, ch, font);
+    ctx.restore();
+  }
+
+  // Pass 2: bright soft fill where progress > 0
+  // Do NOT fade the bright layer — line CSS opacity (→ 0.38) dims everything.
+  // Only the glow softens via _richGlowMul inside drawSoft*.
+  for (let i = 0; i < units.length; i++) {
+    const u = units[i];
+    const chEl = chars[i];
+    if (!chEl || !u) continue;
+
+    const dur = Math.max(0.02, (u.te || 0) - (u.t || 0));
+    let p = 0;
+    if (t >= u.te) p = 1;
+    else if (t > u.t) p = Math.min(1, (t - u.t) / dur);
+    if (p <= 0) continue;
+
+    const cr = chEl.getBoundingClientRect();
+    let x = (cr.left - elLeft) / sx;
+    let y = (cr.top - elTop) / sy;
+    let cw = cr.width / sx;
+    let ch = cr.height / sy;
+    if (cw < 0.5 || ch < 0.5) continue;
+
+    const isNote = chEl.classList.contains("is-note");
+    const isLoop = chEl.classList.contains("is-loop");
+
+    const em = parseFloat(getComputedStyle(chEl).fontSize) || ch || 16;
+    const wEl = chEl.parentElement;
+    const waveTy = (chEl._waveTy || 0) * em;
+    const waveSc = chEl._waveSc || 1;
+    const pTx = (wEl && wEl._pulseTx) || 0;
+    const pTy = (wEl && wEl._pulseTy) || 0;
+    const pSx = (wEl && wEl._pulseScX) || 1;
+    const pSy = (wEl && wEl._pulseScY) || 1;
+    ctx.save();
+    // Word pulse: whole word around one shared center
+    if (pSx !== 1 || pSy !== 1 || pTx || pTy) {
+      const wr = wEl.getBoundingClientRect();
+      const wcx = (wr.left + wr.width / 2 - elLeft) / sx;
+      const wcy = (wr.top + wr.height / 2 - elTop) / sy;
+      ctx.translate(wcx + pTx * em, wcy + pTy * em);
+      ctx.scale(pSx, pSy);
+      ctx.translate(-wcx, -wcy);
+    }
+    // Letter wave: each letter around its own center
+    if (waveSc !== 1 || waveTy) {
+      const cx = x + cw * 0.5;
+      const cy = y + ch * 0.5;
+      ctx.translate(cx, cy + waveTy);
+      ctx.scale(waveSc, waveSc);
+      ctx.translate(-cx, -cy);
+    }
+
+    if (isNote) {
+      drawSoftIcon(ctx, _noteImg, x, y, cw, ch, p, "vertical");
+      ctx.restore();
+      continue;
+    }
+    if (isLoop) {
+      drawSoftIcon(ctx, _loopImg, x, y, cw, ch, p, "horizontal");
+      ctx.restore();
+      continue;
+    }
+
+    const glyph = (u.text === " " ? "\u00a0" : u.text) || "";
+    if (!glyph || glyph === "\u00a0") {
+      ctx.restore();
+      continue;
+    }
+    const cs = getComputedStyle(chEl);
+    const font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+    drawSoftGlyph(ctx, glyph, x, y, cw, ch, p, font);
+    ctx.restore();
+  }
+}
+
+const _dimGlyphCanvas = document.createElement("canvas");
+const _dimGlyphCtx = _dimGlyphCanvas.getContext("2d");
+
+function drawDimGlyph(ctx, glyph, x, y, width, height, font) {
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  const pad = 6;
+  const oc = _dimGlyphCanvas;
+  const o = _dimGlyphCtx;
+  o.font = font;
+  const pw = Math.ceil((Math.max(width, o.measureText(glyph).width) + pad * 2) * dpr);
+  const ph = Math.ceil((height + pad * 2) * dpr);
+  if (oc.width < pw) oc.width = pw;
+  if (oc.height < ph) oc.height = ph;
+  o.setTransform(1, 0, 0, 1, 0, 0);
+  o.clearRect(0, 0, oc.width, oc.height);
+  o.setTransform(dpr, 0, 0, dpr, 0, 0);
+  o.font = font;
+  o.textAlign = "left";
+  o.textBaseline = "alphabetic";
+  o.fillStyle = "#ffffff";
+  o.fillText(glyph, pad, pad + richBaseline(font));
+  ctx.save();
+  ctx.globalAlpha = 0.3;
+  ctx.drawImage(oc, 0, 0, pw, ph, x - pad, y - pad, pw / dpr, ph / dpr);
+  ctx.restore();
+}
+
+function drawDimIcon(ctx, img, x, y, width, height) {
+  if (!(img.complete && img.naturalWidth > 0)) return;
+  ctx.save();
+  ctx.globalAlpha = 0.3;
+  // white silhouette
+  const pad = 2;
+  const tw = Math.ceil(width + pad * 2);
+  const th = Math.ceil(height + pad * 2);
+  const oc = _softGlyphCanvas;
+  if (oc.width < tw) oc.width = tw;
+  if (oc.height < th) oc.height = th;
+  const o = _softGlyphCtx;
+  o.setTransform(1, 0, 0, 1, 0, 0);
+  o.clearRect(0, 0, tw, th);
+  o.drawImage(img, pad, pad, width, height);
+  o.globalCompositeOperation = "source-in";
+  o.fillStyle = "#ffffff";
+  o.fillRect(0, 0, tw, th);
+  o.globalCompositeOperation = "source-over";
+  ctx.drawImage(oc, 0, 0, tw, th, x - pad, y - pad, tw, th);
+  ctx.restore();
+}
+
+function drawSoftGlyph(ctx, glyph, x, y, width, height, p, font) {
+  // One path only — no crisp/soft switch (that caused the sharp jump)
+  const midY = y + height * 0.5;
+  const feather = Math.max(1, Math.min(3.5, width * 0.04));
+  const pad = Math.ceil(feather + 6);
+
+  ctx.save();
+  ctx.font = font;
+  ctx.textAlign = "left";
+  ctx.textBaseline = "middle";
+
+  const m = ctx.measureText(glyph);
+  const inkW = Math.max(
+    width,
+    (m.actualBoundingBoxRight || 0) - (m.actualBoundingBoxLeft || 0),
+    m.width || width
+  );
+
+  const tw = Math.max(1, Math.ceil(inkW + pad * 2));
+  const th = Math.max(1, Math.ceil(height + pad * 2));
+  const oc = _softGlyphCanvas;
+  if (oc.width < tw) oc.width = tw;
+  if (oc.height < th) oc.height = th;
+  const o = _softGlyphCtx;
+  o.setTransform(1, 0, 0, 1, 0, 0);
+  o.clearRect(0, 0, tw, th);
+  o.font = font;
+  o.textAlign = "left";
+  o.textBaseline = "alphabetic";
+  o.fillStyle = "#ffffff";
+  o.fillText(glyph, pad, pad + richBaseline(font));
+
+  // Soft L→R reveal; when p≈1 solidEnd/softEnd clamp to 1 → full glyph, same path as mid
+  o.globalCompositeOperation = "destination-in";
+  const g = o.createLinearGradient(pad, 0, pad + inkW, 0);
+  const solidEnd = Math.max(0, Math.min(1, p - feather / inkW));
+  const softEnd = Math.max(0, Math.min(1, p + feather / inkW));
+  g.addColorStop(0, "rgba(0,0,0,1)");
+  g.addColorStop(solidEnd, "rgba(0,0,0,1)");
+  g.addColorStop(softEnd, "rgba(0,0,0,0)");
+  if (softEnd < 1) g.addColorStop(1, "rgba(0,0,0,0)");
+  o.fillStyle = g;
+  o.fillRect(0, 0, tw, th);
+  o.globalCompositeOperation = "source-over";
+
+  // Glow fades out during release (matches past line, no pop)
+  const gMul = _richGlowMul != null ? _richGlowMul : 1;
+  if (gMul > 0.02) {
+    ctx.shadowColor = "rgba(255,255,255,0.42)";
+    ctx.shadowBlur = 8 * gMul;
+    ctx.drawImage(oc, 0, 0, tw, th, x - pad, y - pad, tw, th);
+    ctx.shadowBlur = 0;
+  }
+  ctx.drawImage(oc, 0, 0, tw, th, x - pad, y - pad, tw, th);
+  ctx.restore();
+}
+
+function drawSoftIcon(ctx, img, x, y, width, height, p, direction) {
+  // direction: "vertical" = note (bottom→top), "horizontal" = loop (left→right)
+  const feather =
+    direction === "vertical"
+      ? Math.max(2, height * 0.12)
+      : Math.max(2, width * 0.12);
+  const pad = Math.ceil(feather + 4);
+  const tw = Math.max(1, Math.ceil(width + pad * 2));
+  const th = Math.max(1, Math.ceil(height + pad * 2));
+  const oc = _softGlyphCanvas;
+  if (oc.width < tw) oc.width = tw;
+  if (oc.height < th) oc.height = th;
+  const o = _softGlyphCtx;
+  o.setTransform(1, 0, 0, 1, 0, 0);
+  o.clearRect(0, 0, tw, th);
+
+  if (img.complete && img.naturalWidth > 0) {
+    o.drawImage(img, pad, pad, width, height);
+    o.globalCompositeOperation = "source-in";
+    o.fillStyle = "#ffffff";
+    o.fillRect(0, 0, tw, th);
+    o.globalCompositeOperation = "source-over";
+  } else {
+    o.fillStyle = "#fff";
+    o.fillRect(pad + width * 0.15, pad + height * 0.15, width * 0.7, height * 0.7);
+  }
+
+  o.globalCompositeOperation = "destination-in";
+  let g;
+  if (direction === "vertical") {
+    g = o.createLinearGradient(0, pad + height, 0, pad);
+    const solidEnd = Math.max(0, Math.min(1, p - feather / height));
+    const softEnd = Math.max(0, Math.min(1, p + feather / height));
+    g.addColorStop(0, "rgba(0,0,0,1)");
+    g.addColorStop(solidEnd, "rgba(0,0,0,1)");
+    g.addColorStop(softEnd, "rgba(0,0,0,0)");
+    if (softEnd < 1) g.addColorStop(1, "rgba(0,0,0,0)");
+  } else {
+    g = o.createLinearGradient(pad, 0, pad + width, 0);
+    const solidEnd = Math.max(0, Math.min(1, p - feather / width));
+    const softEnd = Math.max(0, Math.min(1, p + feather / width));
+    g.addColorStop(0, "rgba(0,0,0,1)");
+    g.addColorStop(solidEnd, "rgba(0,0,0,1)");
+    g.addColorStop(softEnd, "rgba(0,0,0,0)");
+    if (softEnd < 1) g.addColorStop(1, "rgba(0,0,0,0)");
+  }
+  o.fillStyle = g;
+  o.fillRect(0, 0, tw, th);
+  o.globalCompositeOperation = "source-over";
+
+  ctx.save();
+  const gMul = _richGlowMul != null ? _richGlowMul : 1;
+  if (gMul > 0.02) {
+    ctx.shadowColor = "rgba(255,255,255,0.4)";
+    ctx.shadowBlur = 8 * gMul;
+    ctx.drawImage(oc, 0, 0, tw, th, x - pad, y - pad, tw, th);
+    ctx.shadowBlur = 0;
+  }
+  ctx.drawImage(oc, 0, 0, tw, th, x - pad, y - pad, tw, th);
+  ctx.restore();
+}
+
+function buildRichLineDom(el, ln) {
+  el.innerHTML = "";
+  el.classList.add("is-rich");
+  const root = document.createElement("span");
+  root.className = "rich-karaoke";
+  const units = richUnitsFromLine(ln);
+  const chars = [];
+  const wordEls = [];
+  let i = 0;
+  while (i < units.length) {
+    const u0 = units[i];
+    const key = u0.wordT != null ? String(u0.wordT) : "i" + i;
+    const group = [];
+    while (i < units.length) {
+      const u = units[i];
+      const k = u.wordT != null ? String(u.wordT) : "i" + i;
+      if (k !== key && group.length) break;
+      group.push(u);
+      i++;
+      if (u.wordT == null) break;
+    }
+    const wEl = document.createElement("span");
+    wEl.className = "rich-word";
+    wEl._wordT = group[0].wordT;
+    wEl._wordTe = group[0].wordTe;
+    wEl._wordDur = group[0].wordDur;
+      for (const u of group) {
+        const ch = document.createElement("span");
+        const isNote = u.text === "♪" || u.text === "♩" || u.text === "♫" || u.text === "♬";
+        const isLoop = u.text === "⇄";
+        const isIcon = isNote || isLoop;
+        ch.className =
+          "rich-ch is-pending" +
+          (isNote ? " is-note" : "") +
+          (isLoop ? " is-loop" : "");
+        ch.style.setProperty("--p", "0");
+        if (isIcon) {
+          const src = isNote ? "/Assets/Common/note.svg" : "/Assets/Common/loop.svg";
+          const dim = document.createElement("span");
+          dim.className = "rich-note-dim";
+          dim.innerHTML = `<img class="lyric-inline-icon" src="${src}" alt="" aria-hidden="true">`;
+          const fill = document.createElement("span");
+          fill.className = "rich-note-fill";
+          fill.innerHTML = `<img class="lyric-inline-icon" src="${src}" alt="" aria-hidden="true">`;
+          ch.appendChild(dim);
+          ch.appendChild(fill);
+        } else {
+          const glyph = u.text === " " ? "\u00a0" : u.text;
+          const dim = document.createElement("span");
+          dim.className = "rich-ch-dim";
+          dim.textContent = glyph;
+          const fill = document.createElement("span");
+          fill.className = "rich-ch-fill";
+          fill.textContent = glyph;
+          ch.appendChild(dim);
+          ch.appendChild(fill);
+        }
+        wEl.appendChild(ch);
+        chars.push(ch);
+      }
+    root.appendChild(wEl);
+    wordEls.push(wEl);
+  }
+  if (ln.bg && ln.bg.length) {
+    for (const part of ln.bg) {
+      const bgRoot = document.createElement("span");
+      bgRoot.className = "rich-bg";
+      const bgUnits = richUnitsFromLine({
+        words: part.words || [{ tSec: part.tSec, teSec: part.teSec, text: part.text }],
+      });
+      const bgChars = [];
+      const bgWords = [];
+      let bi = 0;
+      while (bi < bgUnits.length) {
+        const u0 = bgUnits[bi];
+        const key = u0.wordT != null ? String(u0.wordT) : "b" + bi;
+        const group = [];
+        while (bi < bgUnits.length) {
+          const u = bgUnits[bi];
+          const k = u.wordT != null ? String(u.wordT) : "b" + bi;
+          if (k !== key && group.length) break;
+          group.push(u);
+          bi++;
+          if (u.wordT == null) break;
+        }
+        const wEl = document.createElement("span");
+        wEl.className = "rich-word";
+        wEl._wordT = group[0].wordT;
+        wEl._wordTe = group[0].wordTe;
+        wEl._wordDur = group[0].wordDur;
+        for (const u of group) {
+          const ch = document.createElement("span");
+          const isNote = u.text === "♪" || u.text === "♩" || u.text === "♫" || u.text === "♬";
+          ch.className = "rich-ch is-pending" + (isNote ? " is-note" : "");
+          ch.style.setProperty("--p", "0");
+          if (isNote) {
+            const dim = document.createElement("span");
+            dim.className = "rich-note-dim";
+            dim.innerHTML = `<img class="lyric-inline-icon" src="/Assets/Common/note.svg" alt="" aria-hidden="true">`;
+            const fill = document.createElement("span");
+            fill.className = "rich-note-fill";
+            fill.innerHTML = `<img class="lyric-inline-icon" src="/Assets/Common/note.svg" alt="" aria-hidden="true">`;
+            ch.appendChild(dim);
+            ch.appendChild(fill);
+          } else {
+            const glyph = u.text === " " ? "\u00a0" : u.text;
+            const dim = document.createElement("span");
+            dim.className = "rich-ch-dim";
+            dim.textContent = glyph;
+            const fill = document.createElement("span");
+            fill.className = "rich-ch-fill";
+            fill.textContent = glyph;
+            ch.appendChild(dim);
+            ch.appendChild(fill);
+          }
+          wEl.appendChild(ch);
+          bgChars.push(ch);
+        }
+        bgRoot.appendChild(wEl);
+        bgWords.push(wEl);
+      }
+      root.appendChild(bgRoot);
+      el._bgGroups = el._bgGroups || [];
+      el._bgGroups.push({ units: bgUnits, chars: bgChars, wordEls: bgWords });
+    }
+  }
+  el.appendChild(root);
+  el._units = units;
+  el._chars = chars;
+  el._wordEls = wordEls;
+  ensureRichLineCanvas(el);
+}
+
+function driveRichChars(units, chars, t, mode, letterWaveOn) {
+  if (!units || !chars) return;
+  for (let i = 0; i < units.length; i++) {
+    const u = units[i];
+    const el = chars[i];
+    if (!el) continue;
+    const dur = Math.max(0.02, (u.te || 0) - (u.t || 0));
+    let p = 0;
+    let state = "pending";
+    if (mode === "past") {
+      p = 1;
+      state = "done";
+    } else if (mode === "next" || mode === "idle") {
+      p = 0;
+      state = "pending";
+    } else if (t >= u.te) {
+      p = 1;
+      state = "done";
+    } else if (t > u.t) {
+      p = Math.min(1, ((t - u.t) / dur) * 1.04);
+      state = p >= 1 ? "done" : "singing";
+    }
+    let ty = 0;
+    let sc = 1;
+    // Scale UP and HOLD at EMPH until line leaves active (no scale-down mid-line)
+    const CREST = -0.05;
+    const SETTLE = -0.02;
+    const EMPH = dur >= 0.28 ? 1.11 : dur >= 0.14 ? 1.06 : 1.03;
+    const waveDur = Math.min(0.9, Math.max(0.22, dur * 1.15 + 0.12));
+    if (letterWaveOn && mode === "active" && (state === "singing" || state === "done") && t >= u.t) {
+      const age = t - u.t;
+      const peakAt = 0.35;
+      if (age < waveDur * peakAt) {
+        const amp = easeInOutCubic(Math.min(1, age / (waveDur * peakAt)));
+        ty = CREST * amp;
+        sc = 1 + (EMPH - 1) * amp;
+      } else {
+        sc = EMPH; // hold max size
+        const afterPeak = age - waveDur * peakAt;
+        const fallDur = waveDur * (1 - peakAt);
+        if (afterPeak < fallDur) {
+          const x = Math.min(1, afterPeak / fallDur);
+          const fall = 1 - Math.pow(1 - x, 2.2);
+          ty = CREST * (1 - fall) + SETTLE * fall;
+        } else {
+          ty = SETTLE;
+        }
+      }
+    }
+    if (el.classList.contains("is-note") && p > 0 && p < 1) {
+      p = Math.min(1, p * 1.02);
+    }
+    el.style.setProperty("--p", p.toFixed(4));
+    // Canvas-only motion — CSS transform makes getBoundingClientRect jitter
+    el._waveTy = ty;
+    el._waveSc = sc;
+    if (el.style.transform) el.style.transform = "";
+    const wantDone = state === "done";
+    const wantPend = state === "pending";
+    if (el.classList.contains("is-done") !== wantDone) el.classList.toggle("is-done", wantDone);
+    if (el.classList.contains("is-pending") !== wantPend) el.classList.toggle("is-pending", wantPend);
+    el.classList.remove("is-singing");
+  }
+}
+
+function driveRichWordPulse(wordEls, t, mode) {
+  if (!wordEls) return;
+  for (const wEl of wordEls) {
+    let scX = 1,
+      scY = 1,
+      ty = 0,
+      tx = 0;
+    if (
+      mode === "active" &&
+      wEl._wordT != null &&
+      Number.isFinite(wEl._wordT) &&
+      t >= wEl._wordT
+    ) {
+      const sinceWord = t - wEl._wordT;
+      const wDur = wEl._wordDur || 0.3;
+      const wobbleDur = Math.min(0.45, Math.max(0.28, wDur * 0.6 + 0.12));
+      if (sinceWord >= 0 && sinceWord < wobbleDur) {
+        const peakAt = 0.35;
+        const u = sinceWord / wobbleDur;
+        const k = u <= peakAt ? u / peakAt : 1 - (u - peakAt) / (1 - peakAt);
+        const amp = 0.5 - 0.5 * Math.cos(Math.PI * k);
+        scX = 1 + 0.025 * amp;
+        scY = 1 + 0.025 * amp;
+        ty = -0.03 * amp;
+      }
+    }
+    // Store for canvas — never set CSS transform (that jitters getBoundingClientRect)
+    wEl._pulseScX = scX;
+    wEl._pulseScY = scY;
+    wEl._pulseTx = tx;
+    wEl._pulseTy = ty;
+    if (wEl.style.transform) wEl.style.transform = "";
+  }
+}
+
+function updateRichLineAnimation(el, t, mode) {
+  if (!el || !el._units) return;
+  const RELEASE_MS = 600;
+
+  if (mode === "active") {
+    el._wasActive = true;
+    el._releaseAt = 0;
+  } else if (mode === "past" && el._wasActive && state.playing) {
+    el._wasActive = false;
+    el._releaseAt = performance.now();
+  } else if (mode !== "past" || !state.playing) {
+    el._wasActive = false;
+    el._releaseAt = 0;
+  }
+
+  // While releasing, letters ease back; canvas fades toward past brightness
+  let keep = 1;
+  if (el._releaseAt) {
+    const r = (performance.now() - el._releaseAt) / RELEASE_MS;
+    if (r < 1) {
+      keep = 1 - easeInOutCubic(r);
+      mode = "active";
+      t = 1e9; // everything fully sung
+    } else {
+      el._releaseAt = 0;
+    }
+  }
+  el._releaseKeep = keep;
+  el.classList.toggle("is-releasing", !!el._releaseAt);
+
+  const letterWaveOn = settings.letterWave !== false;
+  const groups = [
+    { units: el._units, chars: el._chars, wordEls: el._wordEls },
+    ...(el._bgGroups || []),
+  ];
+  for (const g of groups) {
+    driveRichChars(g.units, g.chars, t, mode, letterWaveOn);
+    driveRichWordPulse(g.wordEls, t, mode);
+    if (keep < 1) {
+      for (const ch of g.chars) {
+        ch._waveTy *= keep;
+        ch._waveSc = 1 + (ch._waveSc - 1) * keep;
+      }
+    }
+  }
+  try {
+    paintRichLineCanvas(el, t, mode, letterWaveOn);
+  } catch (_) {}
+}
+
 function updateFsLyricsHighlight(forceScroll = false) {
   if (!document.body.classList.contains("fs-lyrics-open")) return;
   const data = getLyricsForQueueItem(state.queue[state.queueIndex]);
@@ -14128,21 +14931,54 @@ function updateFsLyricsHighlight(forceScroll = false) {
 
   const prevIdx = lyricsActiveIndex;
 
-  // Loop / big seek backward on same track
+  // Loop / big seek (backward OR forward) on same track
   let loopJump = false;
   if (t + 0.25 < lastLyricsPlaybackT) {
-    loopJump = true;
+    loopJump = true; // seek / loop back
+  } else if (t - lastLyricsPlaybackT > 0.6) {
+    loopJump = true; // seek / skip forward — no lag-blur release
   }
   lastLyricsPlaybackT = t;
 
-  // -1 = nothing marked yet (before first line’s time)
-  let idx = -1;
-  for (let i = 0; i < data.lines.length; i++) {
-    if (data.lines[i].tSec <= t + 0.02) idx = i;
-    else break;
+  // End time for a line: explicit teSec, else next line start, else ∞
+  function lineEndSec(i) {
+    const ln = data.lines[i];
+    if (!ln) return 0;
+    if (ln.teSec != null && Number.isFinite(ln.teSec)) return ln.teSec;
+    if (i + 1 < data.lines.length && data.lines[i + 1]) {
+      return Number(data.lines[i + 1].tSec) || 0;
+    }
+    return Infinity;
   }
 
-  // Index jumped backward a lot → treat as loop even if time check was soft
+  // All lines currently “live” (supports overlap: previous stays active)
+  const activeSet = new Set();
+  for (let i = 0; i < data.lines.length; i++) {
+    const ln = data.lines[i];
+    if (!ln) continue;
+    const t0 = Number(ln.tSec) || 0;
+    const t1 = lineEndSec(i);
+    if (t + 0.02 >= t0 && t < t1) activeSet.add(i);
+  }
+
+  // Primary focus = latest-starting active line (for scroll)
+  let idx = -1;
+  let bestStart = -1;
+  for (const i of activeSet) {
+    const t0 = Number(data.lines[i]?.tSec) || 0;
+    if (t0 >= bestStart) {
+      bestStart = t0;
+      idx = i;
+    }
+  }
+  if (idx < 0) {
+    for (let i = 0; i < data.lines.length; i++) {
+      if (!data.lines[i]) continue;
+      if ((Number(data.lines[i].tSec) || 0) <= t + 0.02) idx = i;
+      else break;
+    }
+  }
+
   if (!loopJump && prevIdx >= 0 && idx >= 0 && idx < prevIdx - 1) {
     loopJump = true;
   }
@@ -14152,64 +14988,99 @@ function updateFsLyricsHighlight(forceScroll = false) {
     if (!manual) forceScroll = true;
   }
 
-  const nodes = $("#fs-lyrics-list")?.querySelectorAll(".fs-lyrics-line");
+  const nodes = $("#fs-lyrics-list")?.querySelectorAll(".fs-lyrics-line[data-i]");
   if (!nodes?.length) return;
+
+  // Stale DOM (track change mid-frame) → wait for renderFsLyrics
+  if (nodes.length !== data.lines.length) {
+    if (typeof renderFsLyrics === "function") renderFsLyrics();
+    return;
+  }
 
   const lineChanged = idx !== lyricsActiveIndex;
 
-  if (lineChanged) {
-    // Loop wrap: kill CSS transitions for one frame so active/past snap
-    if (loopJump) {
-      nodes.forEach((el) => {
-        el.style.transition = "none";
-        el.classList.remove("is-glow", "is-leaving");
-      });
-    }
+  const applyLineClasses = (animateLeave) => {
+    nodes.forEach((el) => {
+      const i = Number(el.dataset.i);
+      const ln = data.lines[i];
+      if (!ln || Number.isNaN(i)) return;
 
-    nodes.forEach((el, i) => {
-      const on = i === idx;
+      const on = activeSet.has(i);
       const was = el.classList.contains("is-active");
-      // outgoing → blur handoff
-      if (was && !on && !loopJump) {
+      const fullyPast =
+        !on &&
+        (Number(ln.tSec) || 0) < t &&
+        lineEndSec(i) <= t + 0.02;
+
+      if (animateLeave && was && !on && !loopJump) {
         el.classList.add("is-leaving");
         const clearLeaving = () => el.classList.remove("is-leaving");
         el.addEventListener("transitionend", clearLeaving, { once: true });
         setTimeout(clearLeaving, 800);
       }
+
       el.classList.toggle("is-active", on);
-      el.classList.toggle("is-past", idx >= 0 && i < idx);
+      el.classList.toggle("is-past", fullyPast);
       if (on) el.classList.remove("is-leaving");
 
-      if (on && !was) {
+      // Standard only: line glow pulse on first activation
+      if (on && !was && !el.dataset.rich && !loopJump) {
         el.classList.remove("is-glow");
-        if (!loopJump) {
-          void el.offsetWidth;
-          el.classList.add("is-glow");
-          el.addEventListener(
-            "animationend",
-            () => el.classList.remove("is-glow"),
-            { once: true }
-          );
-        }
+        void el.offsetWidth;
+        el.classList.add("is-glow");
+        el.addEventListener(
+          "animationend",
+          () => el.classList.remove("is-glow"),
+          { once: true }
+        );
       }
     });
+  };
 
-    if (loopJump) {
-      requestAnimationFrame(() => {
-        nodes.forEach((el) => {
-          el.style.transition = "";
-        });
-      });
-    }
-
-    lyricsActiveIndex = idx;
-  } else {
-    // Keep past/active classes in sync even without index change
-    nodes.forEach((el, i) => {
-      el.classList.toggle("is-active", i === idx);
-      el.classList.toggle("is-past", idx >= 0 && i < idx);
+  if (loopJump) {
+    nodes.forEach((el) => {
+      el.style.transition = "none";
+      el.classList.remove("is-glow", "is-leaving", "is-releasing");
+      // cancel soft handoff so skip doesn’t lag-blur
+      el._releaseAt = 0;
+      el._wasActive = false;
+      el._releaseKeep = 1;
+      if (el._richCanvas) el._richCanvas.style.opacity = "0";
     });
   }
+
+  // Only touch classes when the active set (or primary idx) changes —
+  // calling every frame was re-triggering leave/glow and causing flicker
+  const activeKey = [...activeSet].sort((a, b) => a - b).join(",") + "|" + idx;
+  const setChanged = activeKey !== lyricsPrevActiveKey;
+  if (setChanged || loopJump || forceScroll) {
+    applyLineClasses(true);
+    lyricsPrevActiveKey = activeKey;
+  }
+
+  if (loopJump) {
+    requestAnimationFrame(() => {
+      nodes.forEach((el) => {
+        el.style.transition = "";
+      });
+    });
+  }
+
+  lyricsActiveIndex = idx;
+
+  // Rich karaoke fill — every overlapping active line keeps animating
+  nodes.forEach((el) => {
+    if (!el.dataset.rich) return;
+    const i = Number(el.dataset.i);
+    const ln = data.lines[i];
+    if (!ln) return;
+    const mode = activeSet.has(i)
+      ? "active"
+      : (Number(ln.tSec) || 0) < t && lineEndSec(i) <= t + 0.02
+        ? "past"
+        : "idle";
+    updateRichLineAnimation(el, t, mode);
+  });
 
   // ── Scroll: center active, pre-scroll only near end of line ──
   if (manual && !forceScroll) return;
@@ -16576,10 +17447,30 @@ function bindSettings() {
     saveSettings();
   });
 
+  $("#setting-letter-wave")?.addEventListener("change", (e) => {
+    settings.letterWave = !!e.target.checked;
+    saveSettings();
+  });
+
   $("#setting-show-tooltips")?.addEventListener("change", (e) => {
     settings.showTooltips = !!e.target.checked;
     saveSettings();
     if (!settings.showTooltips) hideAllTips();
+  });
+
+    // After other settings listeners:
+  document.querySelectorAll(".settings-toggle").forEach((el) => {
+    // Don't leave focus on the switch after a pointer click
+    el.addEventListener("click", () => {
+      // defer blur so the click still registers
+      requestAnimationFrame(() => el.blur());
+    });
+    // Block Space / Enter from flipping while focused (keyboard users can still Tab + click)
+    el.addEventListener("keydown", (e) => {
+      if (e.code === "Space" || e.key === " " || e.key === "Spacebar" || e.key === "Enter") {
+        e.preventDefault();
+      }
+    });
   });
 
   const bindLoopStep = (id, key) => {
@@ -16717,6 +17608,9 @@ function syncSettingsForm() {
 
   const la = $("#setting-lyrics-auto");
   if (la) la.checked = settings.lyricsAutoOpen !== false;
+
+  const lw = $("#setting-letter-wave");
+  if (lw) lw.checked = settings.letterWave !== false;
 
   const tips = $("#setting-show-tooltips");
   if (tips) tips.checked = settings.showTooltips !== false;

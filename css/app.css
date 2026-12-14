@@ -8600,32 +8600,35 @@ html.ios-standalone .fs-lyrics {
 }
 
 .fs-lyrics-line {
-  padding: 10px 8px;
+  padding: 12px 8px;
   /* Same stack as body / PC so iPad doesn’t pick a different face */
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
   font-size: clamp(1.55rem, 2.4vw, 2.15rem);
-  font-weight: 600;
+  font-weight: 650;
   line-height: 1.28;
   letter-spacing: -0.01em;
   color: var(--text);
   /* upcoming: dim only — NO blur */
   opacity: 0.38;
   filter: none;
+  /* center origin + no scale bleed into neighbors */
   transform-origin: left center;
   border-radius: 10px;
   cursor: pointer;
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
+  /* isolate so scale/glow doesn’t paint into next line */
+  isolation: isolate;
   transition:
-    opacity 0.55s cubic-bezier(0.22, 1, 0.36, 1),
-    filter 0.55s cubic-bezier(0.22, 1, 0.36, 1),
-    transform 0.4s cubic-bezier(0.22, 1, 0.36, 1),
-    text-shadow 0.55s ease,
-    color 0.4s ease;
+    opacity 0.6s cubic-bezier(0.45, 0, 0.2, 1),
+    filter 0.6s cubic-bezier(0.45, 0, 0.2, 1),
+    transform 0.6s cubic-bezier(0.45, 0, 0.2, 1),
+    text-shadow 0.6s ease,
+    color 0.6s ease;
 }
 .fs-lyrics-line.is-past {
-  opacity: 0.32;
-  filter: blur(2.6px);
+  opacity: 0.38;
+  filter: blur(3.6px);
 }
 /* user scroll only: clear past blur — do NOT unblur via :not(.is-active) */
 body.fs-lyrics-scrolling .fs-lyrics-line.is-past {
@@ -8635,25 +8638,40 @@ body.fs-lyrics-scrolling .fs-lyrics-line.is-past {
 .fs-lyrics-line.is-active {
   opacity: 1;
   filter: none;
-  font-weight: 700;
+  font-weight: 650;
   color: #fff;
   text-shadow:
-    0 0 18px rgba(255, 255, 255, 0.35),
-    0 0 36px rgba(124, 156, 255, 0.25);
+    0 0 18px rgba(255, 255, 255, 0.45),
+    0 0 38px rgba(124, 156, 255, 0.35);
   transform: scale(1.02);
 }
-/* outgoing → past handoff */
+/* Rich: slightly lighter weight than standard */
+.fs-lyrics-line.is-rich {
+  font-weight: 625;
+}
+.fs-lyrics-line.is-rich.is-active {
+  text-shadow: none;
+  font-weight: 625;
+}
+.fs-lyrics-line.is-rich.is-active.is-glow {
+  animation: none;
+}
 .fs-lyrics-line.is-leaving {
-  opacity: 0.32;
-  filter: blur(2.6px);
+  opacity: 0.38;
+  filter: blur(3.6px);
   transform: scale(1);
   text-shadow: none;
 }
-/* first moment a line becomes active */
-.fs-lyrics-line.is-active.is-glow {
-  animation: lyricGlowIn 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+/* Rich release: do NOT block blur/opacity — both ease with is-leaving */
+.fs-lyrics-line.is-rich.is-releasing {
+  text-shadow: none;
 }
-
+.fs-lyrics-line.is-rich.is-releasing.is-leaving {
+  /* same targets as is-leaving so opacity + blur + scale start together */
+  opacity: 0.38;
+  filter: blur(3.6px);
+  transform: scale(1);
+}
 .fs-lyrics-line .lyric-inline-icon {
   display: inline-block;
   width: 1em;
@@ -8661,7 +8679,6 @@ body.fs-lyrics-scrolling .fs-lyrics-line.is-past {
   vertical-align: -0.12em;
   margin: 0 0.06em;
   object-fit: contain;
-  /* white SVG → match lyric color */
   filter: brightness(0) invert(1);
   opacity: 0.92;
   pointer-events: none;
@@ -8679,9 +8696,8 @@ body.fs-lyrics-scrolling .fs-lyrics-line.is-past {
     drop-shadow(0 0 10px rgba(255, 255, 255, 0.45))
     drop-shadow(0 0 18px rgba(124, 156, 255, 0.35));
 }
-/* same glow pulse as the text when the line first activates */
 .fs-lyrics-line.is-active.is-glow .lyric-inline-icon {
-  animation: lyricIconGlowIn 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: lyricIconGlowIn 0.9s ease-in-out both;
 }
 @keyframes lyricIconGlowIn {
   0% {
@@ -8700,6 +8716,10 @@ body.fs-lyrics-scrolling .fs-lyrics-line.is-past {
       drop-shadow(0 0 18px rgba(124, 156, 255, 0.35));
   }
 }
+/* first moment a line becomes active (standard only) */
+.fs-lyrics-line.is-active.is-glow {
+  animation: lyricGlowIn 0.9s ease-in-out both;
+}
 
 @keyframes lyricGlowIn {
   0% {
@@ -8708,16 +8728,16 @@ body.fs-lyrics-scrolling .fs-lyrics-line.is-past {
       0 0 0 rgba(124, 156, 255, 0);
     transform: scale(1);
   }
-  40% {
+  45% {
     text-shadow:
-      0 0 28px rgba(255, 255, 255, 0.55),
-      0 0 48px rgba(124, 156, 255, 0.4);
-    transform: scale(1.04);
+      0 0 28px rgba(255, 255, 255, 0.6),
+      0 0 48px rgba(124, 156, 255, 0.45);
+    transform: scale(1.045);
   }
   100% {
     text-shadow:
-      0 0 18px rgba(255, 255, 255, 0.35),
-      0 0 36px rgba(124, 156, 255, 0.25);
+      0 0 18px rgba(255, 255, 255, 0.45),
+      0 0 38px rgba(124, 156, 255, 0.35);
     transform: scale(1.02);
   }
 }
@@ -10149,4 +10169,244 @@ body.fs-closing-layout .fs-cover {
 @media (min-width: 721px) {
   .phone-tabbar { display: none !important; }
   .fs-queue-chip { display: none !important; }
+}
+
+/* ── Rich lyrics (word swipe + letter wave) ── */
+@property --p {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+.fs-lyrics-line.align-center { text-align: center; }
+.fs-lyrics-line.align-right { text-align: right; }
+.fs-lyrics-line.align-left { text-align: left; }
+
+.rich-karaoke { display: inline; }
+.rich-word {
+  display: inline-block;
+  vertical-align: baseline;
+  will-change: transform;
+  transform-origin: 50% 80%;
+}
+.rich-ch {
+  display: inline-block;
+  vertical-align: baseline;
+  line-height: 1.35;
+  --p: 0;
+  will-change: transform;
+}
+/* Dual-layer letter: dim base + clipped bright fill (glow only on filled pixels) */
+.rich-ch {
+  position: relative;
+  display: inline-block;
+  vertical-align: baseline;
+  line-height: 1.35;
+  --p: 0;
+  will-change: transform;
+}
+.rich-ch-dim {
+  color: rgba(255, 255, 255, 0.30);
+  pointer-events: none;
+}
+/*
+  Soft edge = multi-stop background-clip (BL-style trail).
+  Mask/clip-path always reads as a hard cut on thin strokes.
+*/
+.rich-ch-fill {
+  position: absolute;
+  left: 0;
+  top: 0;
+  pointer-events: none;
+  color: transparent;
+  background-image: linear-gradient(
+    90deg,
+    #ffffff 0%,
+    #ffffff calc(var(--p) * 100% - 6%),
+    rgba(240, 246, 255, 0.92) calc(var(--p) * 100% - 1%),
+    rgba(220, 232, 255, 0.55) calc(var(--p) * 100% + 3%),
+    rgba(255, 255, 255, 0.18) calc(var(--p) * 100% + 9%),
+    transparent calc(var(--p) * 100% + 14%)
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  /* residual halo only on the bright part of the gradient (not a full-glyph shadow) */
+  filter: drop-shadow(0 0 0.5px rgba(255, 255, 255, 0.35));
+}
+.rich-ch.is-done .rich-ch-fill {
+  background-image: none;
+  color: #fff;
+  filter: none;
+  text-shadow:
+    0 0 10px rgba(255, 255, 255, 0.28),
+    0 0 20px rgba(124, 156, 255, 0.14);
+}
+.rich-ch.is-pending .rich-ch-fill {
+  background-image: none;
+  color: transparent;
+  filter: none;
+}
+/* Past / leaving */
+.fs-lyrics-line.is-past .rich-ch-dim,
+.fs-lyrics-line.is-leaving .rich-ch-dim {
+  color: inherit;
+}
+.fs-lyrics-line.is-past .rich-ch-fill,
+.fs-lyrics-line.is-leaving .rich-ch-fill {
+  opacity: 0;
+  text-shadow: none;
+  filter: none;
+}
+.fs-lyrics-line.is-past .rich-ch,
+.fs-lyrics-line.is-leaving .rich-ch {
+  will-change: auto;
+}
+
+/* ♪ — soft vertical trail + light glow while filling */
+.rich-ch.is-note {
+  position: relative;
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  vertical-align: -0.12em;
+  margin: 0 0.06em;
+}
+.rich-ch.is-note .rich-note-dim,
+.rich-ch.is-note .rich-note-fill {
+  display: block;
+  width: 1em;
+  height: 1em;
+  line-height: 0;
+}
+.rich-ch.is-note .rich-note-dim {
+  opacity: 0.3;
+  filter: brightness(0) invert(1);
+}
+.rich-ch.is-note .lyric-inline-icon {
+  width: 1em !important;
+  height: 1em !important;
+  display: block;
+  object-fit: contain;
+  filter: none !important;
+  opacity: 1 !important;
+  margin: 0 !important;
+  vertical-align: top !important;
+}
+.rich-ch.is-note .rich-note-fill {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1em;
+  height: 1em;
+  filter: brightness(0) invert(1)
+    drop-shadow(0 0 4px rgba(255, 255, 255, 0.35))
+    drop-shadow(0 0 8px rgba(124, 156, 255, 0.2));
+  /* long soft fade bottom→top (same idea as letter trail) */
+  -webkit-mask-image: linear-gradient(
+    to top,
+    #000 0%,
+    #000 calc(var(--p) * 100% - 8%),
+    rgba(0, 0, 0, 0.7) calc(var(--p) * 100%),
+    rgba(0, 0, 0, 0.25) calc(var(--p) * 100% + 8%),
+    transparent calc(var(--p) * 100% + 16%)
+  );
+  mask-image: linear-gradient(
+    to top,
+    #000 0%,
+    #000 calc(var(--p) * 100% - 8%),
+    rgba(0, 0, 0, 0.7) calc(var(--p) * 100%),
+    rgba(0, 0, 0, 0.25) calc(var(--p) * 100% + 8%),
+    transparent calc(var(--p) * 100% + 16%)
+  );
+}
+.rich-ch.is-note.is-done .rich-note-dim {
+  opacity: 0;
+}
+.rich-ch.is-note.is-done .rich-note-fill {
+  -webkit-mask-image: none;
+  mask-image: none;
+  filter: brightness(0) invert(1)
+    drop-shadow(0 0 6px rgba(255, 255, 255, 0.4))
+    drop-shadow(0 0 12px rgba(124, 156, 255, 0.25));
+}
+.fs-lyrics-line.is-past .rich-ch.is-note .rich-note-dim,
+.fs-lyrics-line.is-leaving .rich-ch.is-note .rich-note-dim {
+  /* line opacity (0.38) handles dimming — match letter past, no extra fade */
+  opacity: 1;
+}
+.fs-lyrics-line.is-past .rich-ch.is-note .rich-note-fill,
+.fs-lyrics-line.is-leaving .rich-ch.is-note .rich-note-fill {
+  opacity: 0;
+}
+
+.rich-ch.is-loop {
+  position: relative;
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  vertical-align: -0.12em;
+  margin: 0 0.06em;
+}
+.rich-ch.is-loop .rich-note-dim,
+.rich-ch.is-loop .rich-note-fill {
+  display: block;
+  width: 1em;
+  height: 1em;
+  line-height: 0;
+}
+.rich-ch.is-loop .rich-note-dim {
+  opacity: 0.3;
+  filter: brightness(0) invert(1);
+}
+.rich-ch.is-loop .lyric-inline-icon {
+  width: 1em !important;
+  height: 1em !important;
+  display: block;
+  object-fit: contain;
+  filter: none !important;
+  opacity: 1 !important;
+  margin: 0 !important;
+}
+.fs-lyrics-line.is-rich.is-active .rich-ch.is-loop .rich-note-fill {
+  visibility: hidden; /* canvas paints the swipe */
+}
+
+.fs-lyrics-line.is-rich.is-active {
+  color: inherit;
+}
+.rich-bg {
+  display: block;
+  font-size: 0.85em;
+  font-weight: 500;
+  margin-top: 6px;
+  opacity: 0.9;
+}
+.rich-bg .rich-ch-dim {
+  color: rgba(255, 255, 255, 0.28);
+}
+
+/* Canvas owns dim + bright on active rich lines (kills dual-source ghosting) */
+.fs-lyrics-line.is-rich.is-active .rich-ch-dim,
+.fs-lyrics-line.is-rich.is-active .rich-ch-fill,
+.fs-lyrics-line.is-rich.is-active .rich-note-dim,
+.fs-lyrics-line.is-rich.is-active .rich-note-fill,
+.fs-lyrics-line.is-rich.is-releasing .rich-ch-dim,
+.fs-lyrics-line.is-rich.is-releasing .rich-ch-fill,
+.fs-lyrics-line.is-rich.is-releasing .rich-note-dim,
+.fs-lyrics-line.is-rich.is-releasing .rich-note-fill {
+  visibility: hidden;
+}
+.fs-lyrics-line.is-rich .rich-line-canvas {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 2;
+  transform: translateZ(0);
+  will-change: opacity;
+  contain: strict;
+}
+.fs-lyrics-line.is-rich {
+  position: relative;
 }

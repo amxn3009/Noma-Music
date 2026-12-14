@@ -41,6 +41,14 @@
         "fileIos": "Assets/Games/GTA6/Tracks/Burn This Shit Down.m4a",
         "xLoops": false,
         "duration": 260.011
+      },
+      {
+        "id": "gta6-my-only-vice",
+        "title": "My Only Vice (feat. The Weeknd)",
+        "file": "Assets/Games/GTA6/Tracks/My Only Vice (feat. The Weeknd).opus",
+        "fileIos": "Assets/Games/GTA6/Tracks/My Only Vice (feat. The Weeknd).m4a",
+        "xLoops": false,
+        "duration": 0
       }
     ]
   },
