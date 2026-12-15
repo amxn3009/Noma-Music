@@ -1675,6 +1675,35 @@ body.fs-open .volume-wrap {
   transform: scale(0.92) !important;
 }
 
+/* Optical center for the play triangle via padding (not transform — hover scale won't shift it) */
+.play-btn svg,
+#btn-play svg {
+  display: block;
+}
+body:not(.is-playing) .play-btn svg,
+body:not(.is-playing) #btn-play svg {
+  /* triangle sits left of its box; nudge without competing with :hover transform */
+  margin-left: 2px;
+}
+body.is-playing .play-btn svg,
+body.is-playing #btn-play svg {
+  margin-left: 0; /* pause bars are symmetric */
+}
+
+/* Touch / phone: no hover grow (avoids sticky “shifted” icon after tap) */
+@media (hover: none), (pointer: coarse) {
+  .play-btn:hover {
+    transform: none;
+    background: #fff;
+    color: #111;
+  }
+  .fs-queue-multi-bar .circle-btn:hover,
+  .fs-queue-multi-toggle:hover {
+    /* keep active/on colors; no extra hover lift on touch */
+    filter: none;
+  }
+}
+
 /* Don’t resize the progress row in fullscreen either */
 .progress-row {
   display: flex;
@@ -1696,6 +1725,18 @@ body.fs-open .volume-wrap {
   border-radius: 999px;
   position: relative;
   cursor: pointer;
+  /* invisible fat hit area (esp. phone) — bar still looks 6px */
+  touch-action: none;
+}
+.progress-bar::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  height: 28px;
+  /* expands click/touch target without changing the visible bar */
 }
 .progress-fill {
   height: 100%;
@@ -2203,6 +2244,25 @@ li.queue-item::marker,
   -webkit-user-select: none;
   user-select: none;
   align-self: center;
+}
+
+/* FS queue only: full row height drag strip (bg only on hover, like before) */
+#fs-queue-list .queue-item .q-drag {
+  align-self: stretch;
+  height: 100%;
+  min-height: 56px;
+  border-radius: 10px;
+  background: transparent;
+}
+#fs-queue-list .queue-item .q-drag:hover {
+  background: rgba(255, 255, 255, 0.06);
+}
+#fs-queue-list .queue-item .q-drag:active {
+  background: rgba(255, 255, 255, 0.1);
+}
+#fs-queue-list .queue-item .q-drag svg {
+  width: 16px;
+  height: 16px;
 }
 
 .q-drag:hover {
@@ -6038,10 +6098,17 @@ body.fs-open .noma-toast {
 
 .lib-page-sticky {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
   gap: 16px;
   flex-wrap: wrap;
+}
+.lib-page-sticky-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  min-width: 0;
 }
 
 .lib-title-block {
@@ -6528,6 +6595,24 @@ body.fs-open .noma-toast {
 .gs-fav-btn svg {
   width: 13px;
   height: 13px;
+  pointer-events: none;
+}
+
+/* Easier tap target for + / in-playlist buttons */
+.track-fav-btn,
+.gs-fav-btn {
+  position: relative;
+  z-index: 2;
+}
+.track-fav-btn::before,
+.gs-fav-btn::before {
+  content: "";
+  position: absolute;
+  top: -12px;
+  bottom: -12px;
+  left: -12px;
+  right: -12px;
+  border-radius: 50%;
 }
 /* Empty + : outline only */
 .track-fav-btn:not(.is-fav),
@@ -7106,23 +7191,7 @@ body.pl-editing .pl-cover-edit-hit:hover { background: rgba(0,0,0,0.55); }
     transform: scale(1.05);
   }
 
-  /* Cancel — red */
-  #pl-edit-cancel.circle-btn:hover,
-  #pl-edit-cancel:hover {
-    background: rgba(255, 80, 80, 0.2) !important;
-    color: #ff6b6b !important;
-    box-shadow: 0 0 18px rgba(255, 80, 80, 0.35) !important;
-    transform: scale(1.05);
-  }
-
-  /* Delete selected — red */
-  #pl-multi-trash.circle-btn:hover,
-  #pl-multi-trash:hover {
-    background: rgba(255, 80, 80, 0.22) !important;
-    color: #ff6b6b !important;
-    box-shadow: 0 0 18px rgba(255, 80, 80, 0.35) !important;
-    transform: scale(1.05);
-  }
+  /* Cancel / delete selected / clear-loops hover → see shared danger block above */
 
   /* Active toggles keep blue on hover */
   #pl-multi-btn.is-active:hover,
@@ -7734,24 +7803,7 @@ body.pl-editing .track-list.is-playlist .track-meta .track-sub {
   max-width: 100%;
 }
 
-#pl-clear-loops-btn.pl-clear-loops-btn {
-  color: #ff6b6b !important;
-  background: rgba(255, 80, 80, 0.12) !important;
-  box-shadow: 0 0 14px rgba(255, 80, 80, 0.22);
-}
-@media (hover: hover) and (pointer: fine) {
-  #pl-clear-loops-btn.pl-clear-loops-btn:hover {
-    background: rgba(255, 80, 80, 0.22) !important;
-    box-shadow: 0 0 18px rgba(255, 80, 80, 0.35);
-  }
-}
-#pl-clear-loops-btn.pl-clear-loops-btn.is-pressed,
-#pl-clear-loops-btn.pl-clear-loops-btn:active {
-  background: rgba(255, 80, 80, 0.35) !important;
-  box-shadow: 0 0 18px rgba(255, 80, 80, 0.45) !important;
-  transform: scale(0.92);
-  color: #ff8a8a !important;
-}
+/* clear-loops idle/hover/press → shared danger block */
 #pl-clear-loops-btn .pl-clear-loops-x {
   background: #ff4d4d !important;
   color: #fff !important;
@@ -8620,11 +8672,11 @@ html.ios-standalone .fs-lyrics {
   /* isolate so scale/glow doesn’t paint into next line */
   isolation: isolate;
   transition:
-    opacity 0.6s cubic-bezier(0.45, 0, 0.2, 1),
-    filter 0.6s cubic-bezier(0.45, 0, 0.2, 1),
-    transform 0.6s cubic-bezier(0.45, 0, 0.2, 1),
-    text-shadow 0.6s ease,
-    color 0.6s ease;
+    opacity 0.9s cubic-bezier(0.4, 0, 0.2, 1),
+    filter 0.9s cubic-bezier(0.4, 0, 0.2, 1),
+    transform 0.9s cubic-bezier(0.4, 0, 0.2, 1),
+    text-shadow 0.9s ease,
+    color 0.9s ease;
 }
 .fs-lyrics-line.is-past {
   opacity: 0.38;
@@ -8636,6 +8688,12 @@ body.fs-lyrics-scrolling .fs-lyrics-line.is-past {
   filter: none;
 }
 .fs-lyrics-line.is-active {
+  transition:
+    opacity 0.5s cubic-bezier(0.4, 0, 0.2, 1),
+    filter 0.5s cubic-bezier(0.4, 0, 0.2, 1),
+    transform 0.5s cubic-bezier(0.4, 0, 0.2, 1),
+    text-shadow 0.5s ease,
+    color 0.5s ease;
   opacity: 1;
   filter: none;
   font-weight: 650;
@@ -8726,19 +8784,19 @@ body.fs-lyrics-scrolling .fs-lyrics-line.is-past {
     text-shadow:
       0 0 0 rgba(255, 255, 255, 0),
       0 0 0 rgba(124, 156, 255, 0);
-    transform: scale(1);
+    scale: 1;
   }
   45% {
     text-shadow:
       0 0 28px rgba(255, 255, 255, 0.6),
       0 0 48px rgba(124, 156, 255, 0.45);
-    transform: scale(1.045);
+    scale: 1.025;
   }
   100% {
     text-shadow:
       0 0 18px rgba(255, 255, 255, 0.45),
       0 0 38px rgba(124, 156, 255, 0.35);
-    transform: scale(1.02);
+    scale: 1;
   }
 }
 
@@ -10171,6 +10229,380 @@ body.fs-closing-layout .fs-cover {
   .fs-queue-chip { display: none !important; }
 }
 
+/* Phone: hide track ⋮ + duration (long-press for menu) */
+/* ── FS queue search + multi (ALL devices) ── */
+.fs-queue-bar {
+  gap: 8px;
+}
+.fs-queue-search-wrap {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  transition: max-width 0.28s var(--ease), flex-basis 0.28s var(--ease);
+  max-width: 100%;
+}
+/* shrink only when add/remove chips are actually open */
+body.fs-queue-multi-actions .fs-queue-search-wrap {
+  max-width: calc(100% - 128px);
+}
+.fs-queue-search-field {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  height: 36px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.06);
+  backdrop-filter: blur(18px) saturate(1.35);
+  -webkit-backdrop-filter: blur(18px) saturate(1.35);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  transition: background 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+.fs-queue-search-field:focus-within {
+  border-color: rgba(124, 156, 255, 0.4);
+  background: rgba(255, 255, 255, 0.09);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.1),
+    0 0 0 3px rgba(124, 156, 255, 0.12);
+}
+.fs-queue-search-icon {
+  position: absolute;
+  left: 12px;
+  color: var(--muted);
+  pointer-events: none;
+}
+.fs-queue-search {
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+  border: none;
+  background: transparent;
+  color: var(--text);
+  padding: 0 36px 0 36px;
+  font: inherit;
+  font-size: 0.85rem;
+  outline: none;
+}
+.fs-queue-search::placeholder {
+  color: var(--muted);
+}
+.fs-queue-search-clear {
+  position: absolute;
+  right: 6px;
+  width: 26px;
+  height: 26px;
+  border: none;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.1);
+  color: var(--text);
+  font-size: 1rem;
+  line-height: 1;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+}
+.fs-queue-search-clear.hidden {
+  display: none !important;
+}
+
+.fs-queue-multi-bar {
+  display: flex !important;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+.fs-queue-multi-bar .circle-btn,
+.fs-queue-multi-toggle {
+  width: 36px;
+  height: 36px;
+  min-width: 36px;
+  border-radius: 50%;
+  border: none;
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--text);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  overflow: hidden;
+  transition:
+    transform 0.18s var(--ease),
+    background 0.2s ease,
+    color 0.2s ease,
+    box-shadow 0.2s ease,
+    opacity 0.22s var(--ease),
+    width 0.26s var(--ease),
+    min-width 0.26s var(--ease),
+    margin 0.26s var(--ease),
+    padding 0.26s var(--ease);
+}
+/* same press scale as other header circle buttons */
+.fs-queue-multi-bar .circle-btn.is-pressed,
+.fs-queue-multi-toggle.is-pressed,
+.fs-queue-multi-bar .circle-btn:active,
+.fs-queue-multi-toggle:active {
+  transform: scale(0.92);
+}
+/* multi ON — same blue glow as #pl-loops-btn.active */
+.fs-queue-multi-toggle.is-on,
+body.fs-queue-multi .fs-queue-multi-toggle {
+  background: rgba(124, 156, 255, 0.22) !important;
+  color: var(--accent) !important;
+  box-shadow: 0 0 14px rgba(124, 156, 255, 0.3) !important;
+}
+
+/* multiselect.svg: white idle → accent blue when multi is on */
+.fs-queue-multi-toggle .pl-ms-icon {
+  width: 18px;
+  height: 18px;
+  display: block;
+  pointer-events: none;
+  filter: brightness(0) invert(1);
+  opacity: 0.92;
+}
+.fs-queue-multi-toggle.is-on .pl-ms-icon,
+body.fs-queue-multi .fs-queue-multi-toggle .pl-ms-icon {
+  filter: invert(58%) sepia(42%) saturate(650%) hue-rotate(193deg) brightness(101%) contrast(101%);
+  opacity: 1;
+}
+/* clear-loops: always soft red (intentional) */
+#pl-clear-loops-btn.pl-clear-loops-btn {
+  color: #ff6b6b !important;
+  background: rgba(255, 80, 80, 0.12) !important;
+  box-shadow: 0 0 14px rgba(255, 80, 80, 0.22) !important;
+}
+
+/* cancel / multi-trash / FS remove: normal idle on desktop */
+#pl-edit-cancel,
+#pl-multi-trash,
+#fs-queue-multi-remove,
+.fs-queue-multi-remove {
+  color: var(--text);
+  background: rgba(255, 255, 255, 0.08);
+  box-shadow: none;
+}
+
+/* desktop: red only on hover */
+@media (hover: hover) and (pointer: fine) {
+  #pl-edit-cancel:hover,
+  #pl-multi-trash:hover,
+  #fs-queue-multi-remove:hover,
+  .fs-queue-multi-remove:hover,
+  #pl-clear-loops-btn.pl-clear-loops-btn:hover {
+    background: rgba(255, 80, 80, 0.2) !important;
+    color: #ff6b6b !important;
+    box-shadow: 0 0 18px rgba(255, 80, 80, 0.35) !important;
+    transform: scale(1.05);
+  }
+}
+
+/* touch: always soft red so danger is obvious without hover */
+@media (hover: none), (pointer: coarse) {
+  #pl-edit-cancel,
+  #pl-multi-trash,
+  #fs-queue-multi-remove,
+  .fs-queue-multi-remove {
+    color: #ff6b6b !important;
+    background: rgba(255, 80, 80, 0.12) !important;
+    box-shadow: 0 0 14px rgba(255, 80, 80, 0.22) !important;
+  }
+}
+
+/* press for all danger buttons */
+#pl-edit-cancel.is-pressed,
+#pl-edit-cancel:active,
+#pl-multi-trash.is-pressed,
+#pl-multi-trash:active,
+#pl-clear-loops-btn.pl-clear-loops-btn.is-pressed,
+#pl-clear-loops-btn.pl-clear-loops-btn:active,
+#fs-queue-multi-remove.is-pressed,
+#fs-queue-multi-remove:active,
+.fs-queue-multi-remove.is-pressed,
+.fs-queue-multi-remove:active {
+  background: rgba(255, 80, 80, 0.35) !important;
+  color: #ff8a8a !important;
+  box-shadow: 0 0 18px rgba(255, 80, 80, 0.45) !important;
+  transform: scale(0.92);
+}
+/* animated collapse — keep in layout flow */
+.fs-queue-multi-bar #fs-queue-multi-add.is-out,
+.fs-queue-multi-bar #fs-queue-multi-remove.is-out {
+  opacity: 0;
+  width: 0 !important;
+  min-width: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  transform: scale(0.6);
+  pointer-events: none;
+  box-shadow: none !important;
+}
+
+/* q-num: crossfade number/eq ↔ checkbox */
+.queue-item .q-num {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+}
+.queue-item .q-check {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.35);
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  opacity: 0;
+  transform: scale(0.7);
+  pointer-events: none;
+  transition: opacity 0.2s var(--ease), transform 0.22s var(--ease);
+}
+.queue-item .q-num .num,
+.queue-item .q-num .eq,
+.queue-item .q-num .q-hover-play {
+  transition: opacity 0.18s ease, transform 0.18s ease;
+}
+body.fs-queue-multi #fs-queue-list .queue-item .q-check {
+  opacity: 1;
+  transform: scale(1);
+  pointer-events: auto;
+}
+/* crossfade only — no visibility:hidden (that kills the transition) */
+body.fs-queue-multi #fs-queue-list .queue-item .q-num .num,
+body.fs-queue-multi #fs-queue-list .queue-item .q-num .eq,
+body.fs-queue-multi #fs-queue-list .queue-item .q-num .q-hover-play {
+  opacity: 0 !important;
+  transform: scale(0.7);
+  pointer-events: none !important;
+}
+body.fs-queue-multi #fs-queue-list .queue-item.is-selected .q-check {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #0a0a0a;
+}
+body.fs-queue-multi #fs-queue-list .queue-item.is-selected .q-check::after {
+  content: "";
+  width: 10px;
+  height: 6px;
+  border-left: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(-45deg) translate(1px, -1px);
+}
+body.fs-queue-multi #fs-queue-list .queue-item.is-selected {
+  background: rgba(124, 156, 255, 0.12);
+}
+
+/* brief highlight after search-jump (no play) */
+.queue-item.q-search-flash {
+  background: rgba(124, 156, 255, 0.18) !important;
+  transition: background 0.35s ease;
+}
+
+/* Phone ONLY: hide ⋮ + duration, push +/fav to the right so titles can use the width */
+@media (max-width: 720px) {
+  .progress-bar {
+    height: 8px !important;
+  }
+  .progress-bar::before {
+    height: 36px !important;
+  }
+  body.is-scrubbing .progress-bar {
+    height: 10px !important;
+  }
+  body.is-scrubbing .progress-fill {
+    background: #fff !important;
+  }
+
+  /* album / playlist tracks */
+  .track-actions,
+  .track-row .track-actions,
+  .track-duration {
+    display: none !important;
+  }
+  /* global search */
+  .gs-duration,
+  .gs-menu {
+    display: none !important;
+  }
+  /* small + expanded queue */
+  .q-duration {
+    display: none !important;
+  }
+
+  /*
+    Rebuild grids without duration/menu columns so meta grows
+    and the + / library button sits on the far right.
+  */
+  /* plain album track list: num | meta | fav */
+  .track-list:not(.is-playlist) .track-row {
+    grid-template-columns: 40px minmax(0, 1fr) 36px !important;
+  }
+  /* playlist tracks: num | cover | meta | fav */
+  .track-list.is-playlist .track-row {
+    grid-template-columns: 28px 56px minmax(0, 1fr) 36px !important;
+  }
+  /* playlist edit (drag handle present): drag | num | cover | meta | fav */
+  body.pl-edit-mode .track-list.is-playlist .track-row,
+  .track-list.is-playlist.is-editing .track-row {
+    grid-template-columns: 36px 28px 56px minmax(0, 1fr) 36px !important;
+  }
+
+  .track-meta,
+  .track-meta .track-name,
+  .track-meta .track-sub {
+    min-width: 0;
+    max-width: none;
+  }
+  .track-fav-btn {
+    justify-self: end;
+    margin-left: auto;
+  }
+
+  /* GS: no dead gap — indicator overlays cover; meta starts right after art */
+  .gs-row {
+    grid-template-columns: 48px minmax(0, 1fr) 36px !important;
+    column-gap: 12px !important;
+  }
+  .gs-row .gs-indicator {
+    position: absolute;
+    width: 48px;
+    height: 48px;
+    left: 14px; /* matches row padding */
+    display: grid;
+    place-items: center;
+    pointer-events: none;
+  }
+  .gs-row {
+    position: relative;
+  }
+  .gs-meta {
+    min-width: 0;
+    padding-left: 0;
+  }
+  .gs-lib-btn,
+  .gs-fav-btn {
+    justify-self: end;
+    margin-left: auto;
+  }
+
+  /* queue rows: drag | cover | num | meta | remove — no duration */
+  .queue-item {
+    grid-template-columns: 28px 40px 28px minmax(0, 1fr) 28px !important;
+  }
+  .q-meta {
+    min-width: 0;
+  }
+  /* multi checkbox: nudge right so gap matches cover→meta spacing */
+  body.fs-queue-multi #fs-queue-list .queue-item .q-check {
+    transform: translateX(4px) scale(1);
+  }
+}
+
 /* ── Rich lyrics (word swipe + letter wave) ── */
 @property --p {
   syntax: "<number>";
@@ -10300,23 +10732,26 @@ body.fs-closing-layout .fs-cover {
   filter: brightness(0) invert(1)
     drop-shadow(0 0 4px rgba(255, 255, 255, 0.35))
     drop-shadow(0 0 8px rgba(124, 156, 255, 0.2));
-  /* long soft fade bottom→top (same idea as letter trail) */
+  /* Soft edge only ABOVE the fill. At --p: 0 the mask is fully empty (no bottom sliver). */
   -webkit-mask-image: linear-gradient(
     to top,
     #000 0%,
-    #000 calc(var(--p) * 100% - 8%),
-    rgba(0, 0, 0, 0.7) calc(var(--p) * 100%),
-    rgba(0, 0, 0, 0.25) calc(var(--p) * 100% + 8%),
-    transparent calc(var(--p) * 100% + 16%)
+    #000 max(0%, calc(var(--p) * 100%)),
+    transparent calc(var(--p) * 100% + 14%)
   );
   mask-image: linear-gradient(
     to top,
     #000 0%,
-    #000 calc(var(--p) * 100% - 8%),
-    rgba(0, 0, 0, 0.7) calc(var(--p) * 100%),
-    rgba(0, 0, 0, 0.25) calc(var(--p) * 100% + 8%),
-    transparent calc(var(--p) * 100% + 16%)
+    #000 max(0%, calc(var(--p) * 100%)),
+    transparent calc(var(--p) * 100% + 14%)
   );
+}
+/* Pending / not started: force fill off (mask alone can still leave a 1px edge) */
+.rich-ch.is-note.is-pending .rich-note-fill {
+  opacity: 0 !important;
+  -webkit-mask-image: none !important;
+  mask-image: none !important;
+  filter: none !important;
 }
 .rich-ch.is-note.is-done .rich-note-dim {
   opacity: 0;
