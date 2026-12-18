@@ -10,7 +10,12 @@ export async function onRequestPost(context: {
   const { password, redirect } = Object.fromEntries(body);
   const hashedPassword = await sha256(password.toString());
   const hashedCfpPassword = await sha256(env.CFP_PASSWORD);
-  const redirectPath = redirect.toString() || '/';
+  // Only same-origin relative paths; keep ?song=... / hash
+  let redirectPath = '/';
+  try {
+    const raw = (redirect?.toString?.() || '/').trim() || '/';
+    if (raw.startsWith('/') && !raw.startsWith('//')) redirectPath = raw;
+  } catch (_) {}
 
   if (hashedPassword === hashedCfpPassword) {
     const cookieKeyValue = await getCookieKeyValue(env.CFP_PASSWORD);

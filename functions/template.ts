@@ -190,7 +190,7 @@ export function getTemplate({
       <p class="subtitle">Bitte gib das Passwort ein, um fortzufahren.</p>
 
       <form method="post" action="/cfp_login" id="cfp-form">
-        <input type="hidden" name="redirect" value="${redirectPath}" />
+        <input type="hidden" name="redirect" value="${String(redirectPath).replace(/"/g, '&quot;')}" />
         <!-- Helps iOS / password managers treat this as a real login -->
         <input
           type="text"

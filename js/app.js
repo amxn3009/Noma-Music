@@ -11,7 +11,7 @@ const supabase =
     : null;
 
 /** Bump this every time you deploy so Settings shows you’re on the build you think. */
-const APP_VERSION = '15.12.26, fixed lyricsbugs, other improvements and more quality of life features.';
+const APP_VERSION = '18.12.26, added copy link and enhanced letter wave.';
 
 let LIBRARY = [];
 /** Movies / shows / standalone songs (merged into LIBRARY with .kind). */
@@ -5169,6 +5169,7 @@ async function init() {
   bindSettings();
   bindCustomTips();
   bindSleepTimer();
+  bindCopyLinkMenu();
   updateSleepUI();
   $("#now-cover").src = PLACEHOLDER;
   $("#fs-cover").src = PLACEHOLDER;
@@ -5377,6 +5378,8 @@ async function init() {
     );
     if (userLib.libraryAlbums.length !== before) saveUserLibrary();
   }
+  // Deep link after CFP password redirect still has ?song= on this full page load
+  tryConsumeSongDeepLink();
 }
 
 function gameCardHtml(g) {
@@ -11287,6 +11290,186 @@ document.querySelectorAll(".tab").forEach((tab) => {
   });
 }
 
+/** Deep link: ?song=gameId:trackId (survives CFP password via middleware redirect). */
+function songDeepLink(gameId, trackId, opts = {}) {
+  const u = new URL(location.href);
+  u.hash = "";
+  u.search = "";
+  u.searchParams.set("song", `${gameId}:${trackId}`);
+  if (opts.fs) u.searchParams.set("fs", "1");
+  if (opts.lyrics) u.searchParams.set("lyrics", "1");
+  return u.toString();
+}
+
+function parseSongDeepLink(raw) {
+  if (!raw || typeof raw !== "string") return null;
+  const i = raw.indexOf(":");
+  if (i <= 0 || i >= raw.length - 1) return null;
+  return { gameId: raw.slice(0, i), trackId: raw.slice(i + 1) };
+}
+
+async function copySongLink(gameId, trackId, opts = {}) {
+  const url = songDeepLink(gameId, trackId, opts);
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(url);
+    } else {
+      const ta = document.createElement("textarea");
+      ta.value = url;
+      ta.setAttribute("readonly", "");
+      ta.style.cssText = "position:fixed;left:-9999px;top:0";
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand("copy");
+      ta.remove();
+    }
+    showToast?.("Link kopiert");
+  } catch (_) {
+    showToast?.("Kopieren fehlgeschlagen");
+  }
+}
+
+let _copyLinkCloseTimer = null;
+let _copyLinkPayload = null;
+
+function closeCopyLinkOverlay() {
+  const overlay = $("#copy-link-overlay");
+  if (!overlay || overlay.classList.contains("hidden")) return;
+  overlay.classList.add("is-closing");
+  clearTimeout(_copyLinkCloseTimer);
+  _copyLinkCloseTimer = setTimeout(() => {
+    overlay.classList.add("hidden");
+    overlay.classList.remove("is-closing");
+    overlay.setAttribute("aria-hidden", "true");
+    _copyLinkPayload = null;
+  }, 180);
+}
+
+function openCopyLinkMenu(game, track) {
+  if (!game || !track) return;
+  _copyLinkPayload = { gameId: game.id, trackId: track.id };
+
+  const cover = $("#copy-link-cover");
+  const title = $("#copy-link-title");
+  const sub = $("#copy-link-sub");
+  const fsCb = $("#copy-link-fs");
+  const lyCb = $("#copy-link-lyrics");
+  if (cover) cover.src = trackCoverUrl(game, track) || game.cover || "";
+  if (title) title.textContent = track.title || "Song";
+  if (sub) {
+    sub.textContent =
+      (typeof trackAlbumLabel === "function"
+        ? trackAlbumLabel(game, track)
+        : null) ||
+      track.album ||
+      game.short ||
+      game.title ||
+      "";
+  }
+  if (fsCb) fsCb.checked = false;
+  if (lyCb) {
+    lyCb.checked = false;
+    const hasLy =
+      typeof currentTrackHasLyrics === "function"
+        ? !!window.__nomaHasLyricsFor?.(game, track)
+        : true;
+    // Prefer a real check if you have hasLyricsForTrack; else leave enabled
+    lyCb.disabled = false;
+  }
+
+  const overlay = $("#copy-link-overlay");
+  if (!overlay) {
+    void copySongLink(game.id, track.id);
+    return;
+  }
+  clearTimeout(_copyLinkCloseTimer);
+  overlay.classList.remove("hidden", "is-closing");
+  overlay.setAttribute("aria-hidden", "false");
+  void overlay.offsetWidth;
+}
+
+function bindCopyLinkMenu() {
+  $("#copy-link-lyrics")?.addEventListener("change", () => {
+    if ($("#copy-link-lyrics")?.checked && $("#copy-link-fs")) {
+      $("#copy-link-fs").checked = true;
+    }
+  });
+  $("#copy-link-cancel")?.addEventListener("click", (e) => {
+    e.stopPropagation();
+    closeCopyLinkOverlay();
+  });
+  $("#copy-link-ok")?.addEventListener("click", (e) => {
+    e.stopPropagation();
+    const p = _copyLinkPayload;
+    if (!p) {
+      closeCopyLinkOverlay();
+      return;
+    }
+    const wantLyrics = !!$("#copy-link-lyrics")?.checked;
+    const opts = {
+      // lyrics option always opens FS too
+      fs: !!$("#copy-link-fs")?.checked || wantLyrics,
+      lyrics: wantLyrics,
+    };
+    closeCopyLinkOverlay();
+    void copySongLink(p.gameId, p.trackId, opts);
+  });
+  $("#copy-link-overlay")?.addEventListener("click", (e) => {
+    if (e.target === $("#copy-link-overlay")) closeCopyLinkOverlay();
+  });
+}
+
+/** Call after LIBRARY is loaded (and after CFP cookie unlock → full page with ?song=). */
+function tryConsumeSongDeepLink() {
+  try {
+    const params = new URLSearchParams(location.search);
+    const raw = params.get("song");
+    if (!raw) return false;
+    const parsed = parseSongDeepLink(raw);
+    const wantFs = params.get("fs") === "1";
+    const wantLyrics = params.get("lyrics") === "1";
+    // Strip from URL so refresh doesn't replay
+    try {
+      const clean = new URL(location.href);
+      clean.searchParams.delete("song");
+      clean.searchParams.delete("fs");
+      clean.searchParams.delete("lyrics");
+      const q = clean.searchParams.toString();
+      history.replaceState(
+        null,
+        "",
+        clean.pathname + (q ? `?${q}` : "") + clean.hash
+      );
+    } catch (_) {}
+    if (!parsed) return false;
+    const game = LIBRARY.find((g) => g.id === parsed.gameId);
+    const track = game?.tracks?.find((t) => t.id === parsed.trackId);
+    if (!game || !track) {
+      showToast?.("Song nicht gefunden");
+      return false;
+    }
+    playFromGame(game, track);
+    if (wantFs || wantLyrics) {
+      requestAnimationFrame(() => {
+        if (wantFs && typeof toggleFullscreen === "function") {
+          const fs = $("#fullscreen-player");
+          if (fs?.classList.contains("hidden")) toggleFullscreen();
+        }
+        if (wantLyrics && typeof setFsLyricsOpen === "function") {
+          // lyrics need FS open first
+          const openLy = () => setFsLyricsOpen(true, { fromUser: false });
+          if (document.body.classList.contains("fs-open")) openLy();
+          else setTimeout(openLy, 120);
+        }
+      });
+    }
+    return true;
+  } catch (e) {
+    console.warn("[Noma] song deep link", e);
+    return false;
+  }
+}
+
 function playFromGame(game, track) {
   unlockMediaElement().catch(() => {});
 
@@ -14756,11 +14939,27 @@ function drawRichChar(ctx, g, p, dpr, pass) {
     drawRichSprite(ctx, richSprite("dim", g.glyph, g.font, g.w, g.h, dpr), g.x, g.y);
     return;
   }
+
+  const gm = _richGlowMul != null ? _richGlowMul : 1;
+
+  // Soft → lit handoff: blend in the last ~12% so thickness doesn't pop
+  // when the letter finishes + letter-wave is still scaled up.
   if (p < 1) {
-    drawSoftGlyph(ctx, g.glyph, g.x, g.y, g.w, g.h, p, g.font); // only the letter being sung
+    drawSoftGlyph(ctx, g.glyph, g.x, g.y, g.w, g.h, p, g.font);
+    if (p > 0.88) {
+      const a = Math.max(0, Math.min(1, (p - 0.88) / 0.12)) * gm;
+      if (a > 0.02) {
+        ctx.save();
+        ctx.globalAlpha = a;
+        // "core" = no extra baked glow (soft path already has live shadow)
+        drawRichSprite(ctx, richSprite("core", g.glyph, g.font, g.w, g.h, dpr), g.x, g.y);
+        ctx.restore();
+      }
+    }
     return;
   }
-  const gm = _richGlowMul != null ? _richGlowMul : 1;
+
+  // Fully sung: single consistent path
   if (gm >= 0.999) {
     drawRichSprite(ctx, richSprite("lit", g.glyph, g.font, g.w, g.h, dpr), g.x, g.y);
     return;
@@ -15434,37 +15633,31 @@ function driveRichChars(units, chars, t, mode, letterWaveOn) {
       p = 1;
       state = "done";
     } else if (t > u.t) {
-      p = Math.min(1, ((t - u.t) / dur) * 1.04);
+      // Linear fill across the whole letter (no early finish)
+      p = Math.min(1, (t - u.t) / dur);
       state = p >= 1 ? "done" : "singing";
     }
     let ty = 0;
     let sc = 1;
-    // Scale UP and HOLD at EMPH until line leaves active (no scale-down mid-line)
-    const CREST = -0.05;
-    const SETTLE = -0.02;
-    const EMPH = dur >= 0.28 ? 1.11 : dur >= 0.14 ? 1.06 : 1.03;
-    const waveDur = Math.min(0.9, Math.max(0.22, dur * 1.15 + 0.12));
+    // Soft sine over full letter length — tracks swipe, no laggy cubic, no peak-early boost
+    const CREST = -0.028; // subtler vertical float (scale EMPH unchanged)
+    const EMPH = dur >= 0.28 ? 1.06 : dur >= 0.14 ? 1.035 : 1.02;
     if (letterWaveOn && mode === "active" && (state === "singing" || state === "done") && t >= u.t) {
-      const age = t - u.t;
-      const peakAt = 0.35;
-      if (age < waveDur * peakAt) {
-        const amp = easeInOutCubic(Math.min(1, age / (waveDur * peakAt)));
-        ty = CREST * amp;
-        sc = 1 + (EMPH - 1) * amp;
-      } else {
-        sc = EMPH; // hold max size
-        const afterPeak = age - waveDur * peakAt;
-        const fallDur = waveDur * (1 - peakAt);
-        if (afterPeak < fallDur) {
-          const x = Math.min(1, afterPeak / fallDur);
-          const fall = 1 - Math.pow(1 - x, 2.2);
-          ty = CREST * (1 - fall) + SETTLE * fall;
-        } else {
-          ty = SETTLE;
-        }
+      // 0→1 over the letter (smooth sine, zero slope at ends)
+      const amp = 0.5 - 0.5 * Math.cos(Math.PI * Math.max(0, Math.min(1, p)));
+      let wave = amp;
+      if (state === "done") {
+        // Smooth sit-down after this letter ends (longer notes recline slower)
+        const sit = Math.max(0.22, Math.min(1.05, 0.18 + dur * 1.25));
+        const after = Math.max(0, t - (u.te || 0));
+        const r = Math.min(1, after / sit);
+        // ease-out: stays near crest a bit longer, then settles
+        const e = 1 - Math.pow(1 - r, 2.2);
+        wave = 1 - e; // 1 at te → 0 after sit
       }
+      ty = CREST * wave;
+      sc = 1 + (EMPH - 1) * wave;
     }
-    // Note fill stays linear with the lyric span (no early finish boost)
     // Canvas-only motion — CSS transform makes getBoundingClientRect jitter
     el._waveTy = ty;
     el._waveSc = sc;
@@ -17135,6 +17328,11 @@ function bindContextMenu() {
             searchReturn = { type: "library" };
           }
           openGame(game.id);
+          return;
+        }
+        if (action === "copy-song-link") {
+          hideContextMenu();
+          openCopyLinkMenu(game, track);
           return;
         }
         if (action === "remove-from-playlist") {

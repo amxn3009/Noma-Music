@@ -8,12 +8,15 @@ export async function onRequest(context: {
   env: { CFP_PASSWORD?: string };
 }): Promise<Response> {
   const { request, next, env } = context;
-  const { pathname, searchParams } = new URL(request.url);
+  const url = new URL(request.url);
+  const { pathname, searchParams } = url;
   const { error } = Object.fromEntries(searchParams);
+  // Keep query (e.g. ?song=gameId:trackId) so deep links survive the password gate
+  const redirectPath = pathname + (url.search || "");
   const cookie = request.headers.get('cookie') || '';
   const cookieKeyValue = await getCookieKeyValue(env.CFP_PASSWORD);
 
-   const isAllowedPath = CFP_ALLOWED_PATHS.some(
+  const isAllowedPath = CFP_ALLOWED_PATHS.some(
     (p) => pathname === p || pathname.startsWith(p)
   );
 
@@ -25,7 +28,7 @@ export async function onRequest(context: {
   ) {
     return await next();
   } else {
-    return new Response(getTemplate({ redirectPath: pathname, withError: error === '1' }), {
+    return new Response(getTemplate({ redirectPath, withError: error === '1' }), {
       headers: {
         'content-type': 'text/html',
         'cache-control': 'no-cache'
