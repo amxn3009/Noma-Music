@@ -11,7 +11,7 @@ const supabase =
     : null;
 
 /** Bump this every time you deploy so Settings shows you’re on the build you think. */
-const APP_VERSION = '18.12.26, added copy link and enhanced letter wave.';
+const APP_VERSION = '21.12.26, bug fixes';
 
 let LIBRARY = [];
 /** Movies / shows / standalone songs (merged into LIBRARY with .kind). */
@@ -1854,7 +1854,7 @@ async function initKawarp() {
       warpIntensity: 1.0,
       blurPasses: 8,
       animationSpeed: 1.0,
-      transitionDuration: 700,
+      transitionDuration: 1200,
       saturation: 1.5,
       tintColor: [0.04, 0.04, 0.06],
       tintIntensity: 0.2,
@@ -1898,7 +1898,7 @@ function setAmbientBackground(url, { force = false } = {}) {
   if (settings.bgMode === "kawarp" && kawarp && kawarpReady) {
     const gen = ++bgLoadGen;
     // Hold start() through the whole crossfade (transitionDuration is 700ms)
-    kawarpTransitionUntil = performance.now() + 800;
+    kawarpTransitionUntil = performance.now() + 1300;
     try {
       kawarp.start();
     } catch (_) {}
@@ -1910,7 +1910,7 @@ function setAmbientBackground(url, { force = false } = {}) {
           if (gen !== bgLoadGen) return;
           kawarpTransitionUntil = 0;
           syncKawarpPlayback();
-        }, 750);
+        }, 1250);
       })
       .catch((err) => {
         console.warn("[Noma] Kawarp loadImage failed", err);
@@ -1930,6 +1930,41 @@ function onBgResize() {
 /** Kawarp motion: run while playing OR idle (placeholder); freeze only when paused mid-track. */
 let kawarpTransitionUntil = 0;
 
+let kawarpSpeedRaf = 0;
+let kawarpSpeedTarget = 1;
+let kawarpSpeedCurrent = 1;
+let kawarpStopTimer = 0;
+
+function setKawarpSpeed(v) {
+  if (!kawarp) return;
+  const n = Math.max(0, Math.min(1.25, Number(v) || 0));
+  kawarpSpeedCurrent = n;
+  try {
+    // runtime knobs (supported by @kawarp/core when present)
+    if ("animationSpeed" in kawarp) kawarp.animationSpeed = n;
+    if (kawarp.options && typeof kawarp.options === "object") {
+      kawarp.options.animationSpeed = n;
+    }
+  } catch (_) {}
+}
+
+function rampKawarpSpeed(to, ms = 1400) {
+  if (!kawarp || !kawarpReady) return;
+  cancelAnimationFrame(kawarpSpeedRaf);
+  const from = kawarpSpeedCurrent;
+  const start = performance.now();
+  const dur = Math.max(200, ms);
+  kawarpSpeedTarget = to;
+  const tick = (now) => {
+    const t = Math.min(1, (now - start) / dur);
+    // ease in-out
+    const e = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+    setKawarpSpeed(from + (to - from) * e);
+    if (t < 1) kawarpSpeedRaf = requestAnimationFrame(tick);
+  };
+  kawarpSpeedRaf = requestAnimationFrame(tick);
+}
+
 function syncKawarpPlayback() {
   if (!kawarp || !kawarpReady || settings.bgMode !== "kawarp") return;
 
@@ -1940,10 +1975,26 @@ function syncKawarpPlayback() {
     (state.playing || idle || inTransition);
 
   try {
+    clearTimeout(kawarpStopTimer);
     if (shouldRun) {
       kawarp.start();
+      // play / idle: ease motion back up with the opacity fade
+      rampKawarpSpeed(state.playing ? 1 : 0.55, 1400);
     } else {
-      kawarp.stop(); // paused mid-track — freeze (never during cover crossfade)
+      // pause: keep rendering while speed eases to 0, then freeze
+      try {
+        kawarp.start();
+      } catch (_) {}
+      rampKawarpSpeed(0, 1400);
+      kawarpStopTimer = setTimeout(() => {
+        if (state.playing) return;
+        const idleNow = state.queueIndex < 0 || state.queue.length === 0;
+        const stillTrans = performance.now() < kawarpTransitionUntil;
+        if (idleNow || stillTrans) return;
+        try {
+          kawarp.stop();
+        } catch (_) {}
+      }, 1500);
     }
   } catch (_) {}
 }
@@ -4157,10 +4208,15 @@ function playBuffer(audioBuffer, offsetSeconds = 0) {
   state.playing = true;
   if (document.visibilityState !== "visible") startBgSessionKeepAlive();
   document.body.classList.add("is-playing");
-  updatePlayerUI();
-  markPlayingTrack(getCurrentTrackId());
+  // Progress + kawarp FIRST — lyrics rebuild must not block or abort these
   updateProgressUI();
   syncKawarpPlayback();
+  try {
+    updatePlayerUI();
+  } catch (err) {
+    console.warn("[Noma] updatePlayerUI after playBuffer", err);
+  }
+  markPlayingTrack(getCurrentTrackId());
   bindMediaSession();
   updateMediaSession();
   if (isAndroidDevice()) {
@@ -11601,15 +11657,11 @@ async function playCurrent() {
   beginListenSession();
 
   releaseDecodedBuffer();
+  // Keep is-playing chrome during load so a lyrics/UI error can't leave
+  // "audio on + UI stopped". Real pause still goes through togglePlay.
   state.playing = false;
   pauseOffset = 0;
-  // Update in-app chrome only — skip media session until we actually start
-  const playIcon = $("#icon-play");
-  const pauseIcon = $("#icon-pause");
-  if (playIcon && pauseIcon) {
-    playIcon.classList.remove("hidden");
-    pauseIcon.classList.add("hidden");
-  }
+  // Do NOT flip play/pause icons here — playBuffer / playMediaUrl will set them.
   // keep previous metadata until new track is ready
 
   const url = typeof getTrackUrl === "function" ? getTrackUrl(track) : track.file;
@@ -12855,11 +12907,19 @@ function updatePlayerUI() {
   markPlayingLibraryCards();
   updateFsLyricsButton();
 
-  // Only react to track changes — not pause/play/loop/shuffle
+  // Only react to track changes — not pause/play/loop/shuffle.
+  // Defer lyrics rebuild: rich render is heavy on iPad and must NEVER throw
+  // into playBuffer / playCurrent (that left audio playing with UI "stopped").
   const lyrKey = trackLyricsKey(state.queue[state.queueIndex]);
   if (lyrKey !== lastLyricsTrackKey) {
     lastLyricsTrackKey = lyrKey;
-    maybeAutoOpenLyrics();
+    requestAnimationFrame(() => {
+      try {
+        maybeAutoOpenLyrics();
+      } catch (err) {
+        console.warn("[Noma] maybeAutoOpenLyrics", err);
+      }
+    });
   }
 }
 
@@ -13735,9 +13795,28 @@ function bindQueueItemEvents(list) {
               `#fs-queue-list .queue-item[data-index="${jumpTo}"]`
             );
             if (!row) return;
-            row.classList.add("q-search-flash");
+            const scroller = $("#fs-queue-list") || row.parentElement;
+            let flashed = false;
+            const startFlash = () => {
+              if (flashed || !row.isConnected) return;
+              flashed = true;
+              row.classList.remove("q-search-flash");
+              void row.offsetWidth;
+              row.classList.add("q-search-flash");
+              setTimeout(() => row.classList.remove("q-search-flash"), 1400);
+            };
+            // Prefer scrollend so flash starts when the row has arrived
+            const onScrollEnd = () => {
+              scroller?.removeEventListener("scrollend", onScrollEnd);
+              startFlash();
+            };
+            scroller?.addEventListener("scrollend", onScrollEnd, { once: true });
             row.scrollIntoView({ block: "center", behavior: "smooth" });
-            setTimeout(() => row.classList.remove("q-search-flash"), 900);
+            // Fallback: already in view / no scrollend support / stuck scroll
+            setTimeout(() => {
+              scroller?.removeEventListener("scrollend", onScrollEnd);
+              startFlash();
+            }, 500);
           });
         });
         return;
@@ -14104,10 +14183,10 @@ function bindQueuePointerDrag(list) {
 
       clearDrag();
 
+      // `to` is insert-BEFORE index from computeDropIndex.
+      // reorderQueue adjusts for removals — do NOT subtract here (double-adjust bug when dragging down).
       if (to >= 0 && to !== from && to !== from + 1) {
-        let insertAt = to;
-        if (from < to) insertAt = to - 1;
-        reorderQueue(from, insertAt, true);
+        reorderQueue(from, to, true);
       } else {
         renderQueue();
       }
@@ -14219,22 +14298,27 @@ function reorderQueue(from, to, flash = false) {
     });
   }
 
-   if (flash) {
+  if (flash) {
+    // Flash the actual final indices (after removal adjust), not the raw `to`
+    const flashFrom = insertAt;
+    const flashTo = insertAt + Math.max(1, moving.length) - 1;
     requestAnimationFrame(() => {
-      document
-        .querySelectorAll(
-          `#queue-list .queue-item[data-index="${to}"], #fs-queue-list .queue-item[data-index="${to}"]`
-        )
-        .forEach((row) => {
-          row.classList.remove("drop-flash");
-          void row.offsetWidth;
-          row.classList.add("drop-flash");
-          row.addEventListener(
-            "animationend",
-            () => row.classList.remove("drop-flash"),
-            { once: true }
-          );
-        });
+      for (let idx = flashFrom; idx <= flashTo; idx++) {
+        document
+          .querySelectorAll(
+            `#queue-list .queue-item[data-index="${idx}"], #fs-queue-list .queue-item[data-index="${idx}"]`
+          )
+          .forEach((row) => {
+            row.classList.remove("drop-flash");
+            void row.offsetWidth;
+            row.classList.add("drop-flash");
+            row.addEventListener(
+              "animationend",
+              () => row.classList.remove("drop-flash"),
+              { once: true }
+            );
+          });
+      }
     });
   }
 }
@@ -14396,7 +14480,7 @@ function setFsQueueOpen(open) {
       document.body.classList.add("fs-title-lock");
       setTimeout(() => {
         document.body.classList.remove("fs-title-lock");
-      }, 450);
+      }, 560);
     }
     document.body.classList.remove("fs-queue-open");
   }
@@ -14406,6 +14490,21 @@ function setFsQueueOpen(open) {
   if (chip) {
     chip.setAttribute("aria-pressed", open ? "true" : "false");
     chip.classList.toggle("is-active", !!open);
+  }
+  // Clear lyrics active when expanded queue is open
+  if (open) {
+    const lyBtn = $("#btn-fs-lyrics");
+    if (lyBtn) {
+      lyBtn.classList.remove("active");
+      lyBtn.setAttribute("aria-pressed", "false");
+    }
+  } else if (typeof currentTrackHasLyrics === "function") {
+    // restore mild-blue prefer state if needed
+    const lyBtn = $("#btn-fs-lyrics");
+    if (lyBtn && !currentTrackHasLyrics() && lyricsPreferOpen) {
+      lyBtn.classList.add("active");
+      lyBtn.setAttribute("aria-pressed", "true");
+    }
   }
 
   const expandBtn = $("#queue-fs-expand");
@@ -14545,6 +14644,19 @@ function setFsLyricsOpen(open, { fromUser = false } = {}) {
     btn.setAttribute("aria-pressed", open || preferShow ? "true" : "false");
   }
 
+  // Queue chip must never stay blue while lyrics are open (mobile FS)
+  const qChip = $("#btn-fs-queue-chip");
+  if (qChip) {
+    const qOpen = !!open
+      ? false
+      : document.body.classList.contains("fs-queue-open");
+    qChip.classList.toggle("is-active", qOpen);
+    qChip.setAttribute("aria-pressed", qOpen ? "true" : "false");
+  }
+  if (open && typeof closeQueuePanel === "function") {
+    closeQueuePanel({ animate: false });
+  }
+
   if (open) {
     renderFsLyrics();
     lyricsActiveIndex = -1;
@@ -14584,18 +14696,28 @@ function maybeAutoOpenLyrics() {
 
   if (document.body.classList.contains("fs-lyrics-open")) {
     // Track changed while open → rebuild once, no extra open animation
-    renderFsLyrics();
+    try {
+      renderFsLyrics();
+    } catch (err) {
+      console.warn("[Noma] renderFsLyrics (track change)", err);
+    }
     lyricsActiveIndex = -1;
     lyricsUserScrollUntil = 0;
     resetLyricsScrollToTop();
     document.body.classList.remove("fs-lyrics-scrolling");
     requestAnimationFrame(() => {
-      ensureLyricsCenterPadding();
-      updateFsLyricsHighlight(true);
+      try {
+        ensureLyricsCenterPadding();
+        updateFsLyricsHighlight(true);
+      } catch (_) {}
     });
     return;
   }
-  setFsLyricsOpen(true);
+  try {
+    setFsLyricsOpen(true);
+  } catch (err) {
+    console.warn("[Noma] setFsLyricsOpen", err);
+  }
 }
 function updateFsLyricsButton() {
   const btn = $("#btn-fs-lyrics");

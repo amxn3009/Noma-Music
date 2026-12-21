@@ -132,7 +132,8 @@ textarea {
   height: 100%;
   display: block;
   opacity: 0.5;
-  transition: opacity 0.55s var(--ease);
+  /* longer, softer play/stop fade */
+  transition: opacity 1.45s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 body.is-playing .bg-kawarp-canvas {
@@ -156,7 +157,9 @@ body.fs-open.is-playing .bg-kawarp-canvas {
   filter: blur(60px) saturate(1.6) brightness(0.85);
   opacity: 0;
   transform: scale(1.15);
-  transition: background-image 0.9s var(--ease), opacity 0.5s ease;
+  transition:
+    background-image 1.35s cubic-bezier(0.4, 0, 0.2, 1),
+    opacity 1.2s cubic-bezier(0.4, 0, 0.2, 1);
   pointer-events: none;
   will-change: transform, filter;
 }
@@ -390,7 +393,8 @@ html.ios-standalone .fs-queue {
   -webkit-overflow-scrolling: touch;
   margin-bottom: calc(var(--player-h) + env(safe-area-inset-bottom, 0px));
   padding-bottom: 48px;
-  padding-right: 40px;
+  padding-left: 4px;
+  padding-right: 16px;
   touch-action: pan-y;
   scrollbar-gutter: stable;
   display: flex;
@@ -1017,6 +1021,7 @@ body.search-mode #global-search-results {
 
 .games-row {
   overflow: visible;
+  padding-top: 4px;
   padding-bottom: 4px;
 }
 
@@ -1030,7 +1035,7 @@ body.search-mode #global-search-results {
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  overflow: hidden;
+  overflow: visible; /* allow soft shadow; art keeps radius */
   cursor: pointer;
   position: relative;
   z-index: 0;
@@ -1039,19 +1044,75 @@ body.search-mode #global-search-results {
     box-shadow 0.25s,
     border-color 0.25s;
 }
+.game-card-art,
+.game-card > img {
+  border-radius: var(--radius) var(--radius) 0 0;
+  overflow: hidden;
+}
 
 .game-card:hover {
-  transform: translateY(-4px);
+  transform: translateY(-3px);
   border-color: #3a3a3a;
-  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.32);
   z-index: 3;
 }
 
 /* soft press on touch / click */
 .game-card.is-pressed {
   transform: scale(0.97);
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.28);
   z-index: 3;
+}
+
+/* Phone: no shadows; clip card so covers don’t show grey corner gaps */
+@media (max-width: 720px) {
+  .game-card {
+    overflow: hidden !important;
+    box-shadow: none !important;
+  }
+  .game-card:hover,
+  .game-card.is-pressed {
+    box-shadow: none !important;
+  }
+  .game-card:hover {
+    transform: none;
+  }
+  .game-card.is-pressed {
+    transform: scale(0.97);
+  }
+
+  /* library playlist cards — don't clip cover shadow */
+  .pl-card {
+    overflow: visible !important;
+    box-shadow: none !important;
+    background: transparent !important;
+  }
+  .pl-card:hover {
+    transform: none !important;
+    box-shadow: none !important;
+  }
+  .pl-card.is-pressed {
+    transform: scale(0.97) !important;
+    box-shadow: none !important;
+    background: transparent !important;
+  }
+  .pl-card-cover-wrap {
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35) !important;
+    border-radius: 14px !important;
+    overflow: hidden !important;
+  }
+  /* top corners rounded; card overflow:hidden clips the rest */
+  .game-card-art {
+    border-radius: calc(var(--radius) - 1px) calc(var(--radius) - 1px) 0 0 !important;
+    overflow: hidden !important;
+  }
+  .game-card-art img {
+    border-radius: inherit !important;
+    width: 100% !important;
+    height: 100% !important;
+    object-fit: cover !important;
+    display: block !important;
+  }
 }
 
 .game-card .card-body { padding: 12px 14px 16px; }
@@ -1682,12 +1743,11 @@ body.fs-open .volume-wrap {
 }
 body:not(.is-playing) .play-btn svg,
 body:not(.is-playing) #btn-play svg {
-  /* triangle sits left of its box; nudge without competing with :hover transform */
-  margin-left: 2px;
+  margin-left: 1px;
 }
 body.is-playing .play-btn svg,
 body.is-playing #btn-play svg {
-  margin-left: 0; /* pause bars are symmetric */
+  margin-left: 1px;
 }
 
 /* Touch / phone: no hover grow (avoids sticky “shifted” icon after tap) */
@@ -2470,6 +2530,19 @@ body.fs-open .topbar,
 body.fs-open .content {
   visibility: hidden;
   pointer-events: none;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+/* no residual top strip under status / chips */
+body.fs-open .topbar::before,
+body.fs-open .topbar::after,
+body.fs-open .sleep-wrap::before,
+body.fs-open .sleep-wrap::after {
+  content: none !important;
+  display: none !important;
 }
 
 /* Progress bar same width as minimized */
@@ -2718,6 +2791,32 @@ body.fs-open .progress-row {
   font-size: 0.8rem;
   color: var(--muted);
   line-height: 1.35;
+}
+#setting-quick-add-target-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 12px;
+}
+#setting-quick-add-target-row .settings-row-text {
+  flex: 1 1 160px;
+  min-width: 0;
+  max-width: 100%;
+}
+#setting-quick-add-target-row .settings-hint {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: unset;
+  line-height: 1.35;
+}
+#setting-quick-add-target-row .custom-select--wide {
+  flex: 1 1 180px;
+  width: auto;
+  min-width: 0;
+  max-width: 100%;
+}
+#setting-quick-add-target-row .custom-select-btn {
+  max-width: 100%;
 }
 /* ===== Settings inputs ===== */
 /* Number only — no arrows */
@@ -3432,19 +3531,35 @@ body.fs-open .sleep-chip {
   }
 }
 
-/* Compact: album ⋯ same circle as shuffle */
-.game-sticky-top.is-collapsed #album-menu-btn {
-  width: 40px !important;
+/* Compact: hide ⋯ + edit (smooth collapse, keep layout calm) */
+.game-sticky-top.is-collapsed #album-menu-btn,
+.game-sticky-top.is-collapsed #pl-edit-btn {
+  opacity: 0 !important;
+  width: 0 !important;
+  min-width: 0 !important;
+  max-width: 0 !important;
   height: 40px !important;
-  min-width: 36px !important;
   padding: 0 !important;
+  margin: 0 !important;
+  border: 0 !important;
+  overflow: hidden !important;
+  pointer-events: none !important;
+  transform: scale(0.6);
+  box-shadow: none !important;
   flex-shrink: 0;
 }
-
-
-.game-sticky-top.is-collapsed #album-menu-btn svg {
-  width: 18px;
-  height: 18px;
+#album-menu-btn,
+#pl-edit-btn {
+  transition:
+    opacity 0.28s var(--ease),
+    transform 0.28s var(--ease),
+    width 0.28s var(--ease),
+    min-width 0.28s var(--ease),
+    max-width 0.28s var(--ease),
+    margin 0.28s var(--ease),
+    padding 0.28s var(--ease),
+    background 0.2s ease,
+    box-shadow 0.2s ease;
 }
 
 
@@ -3811,8 +3926,8 @@ body.search-mode .search-close-btn {
   overflow-y: hidden; /* required with overflow-x; shadows need padding, not visible */
   -webkit-overflow-scrolling: touch;
   margin: 0;
-  /* room for hover lift + drop shadow above/below cards */
-  padding: 14px 0 35px;
+  /* top pad so hover lift isn’t clipped; sides flush like before */
+  padding: 18px 0 35px;
   scroll-snap-type: x proximity;
   overscroll-behavior-x: contain;
   overscroll-behavior-y: auto;
@@ -3883,12 +3998,15 @@ body.search-mode .search-close-btn {
   aspect-ratio: 1;
   overflow: hidden;
   background: #222;
+  /* top corners match the card; bottom stays square against the body */
+  border-radius: calc(var(--radius) - 1px) calc(var(--radius) - 1px) 0 0;
 }
 .game-card-art img {
   width: 100%;
   height: 100%;
   object-fit: cover;
   display: block;
+  border-radius: inherit;
 }
 .game-card-eq {
   position: absolute;
@@ -3997,13 +4115,43 @@ body.search-mode .search-close-btn {
   width: auto;
 }
 
-/* Title left + search right, same height */
+/* Title + search row (desktop: side by side; mobile: stack under logo) */
 .games-cat-chrome-row {
   display: flex;
   align-items: center;
   gap: 16px;
   width: 100%;
   min-width: 0;
+}
+@media (max-width: 720px) {
+  .games-cat-chrome {
+    gap: 10px;
+    padding: 0 0 10px;
+  }
+  .games-cat-chrome-row {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+  .games-cat-chrome-row .games-cat-fs-title {
+    width: 100%;
+  }
+  .games-cat-chrome-row .games-cat-search-wrap {
+    margin-left: 0 !important;
+    margin-right: 0 !important;
+    width: 100% !important;
+    max-width: none !important;
+    flex: 0 0 auto !important;
+  }
+  .games-cat-fs-grid {
+    gap: 12px !important;
+    padding-top: 4px;
+    padding-bottom: 4px;
+  }
+  .games-cat-scroll {
+    padding-top: 8px !important;
+    padding-right: 4px !important;
+  }
 }
 
 .games-cat-chrome-row .games-cat-fs-title {
@@ -4475,6 +4623,12 @@ body.fs-open .sleep-wrap {
   right: 16px;
   z-index: 70;
   margin: 0;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  padding: 0 !important;
 }
 
 /* player bar fades back to its normal look */
@@ -5396,29 +5550,83 @@ body.fs-queue-open .fs-queue {
     width: min(100vw - 24px, 360px) !important;
   }
 
+  /* Stage + meta animate together (no jump-then-resize) */
+  body.fs-open .fs-stage {
+    transition:
+      transform 0.42s var(--ease),
+      max-width 0.42s var(--ease),
+      gap 0.42s var(--ease) !important;
+  }
+  body.fs-open .fs-cover {
+    transition:
+      width 0.42s var(--ease),
+      max-width 0.42s var(--ease),
+      transform 0.42s var(--ease) !important;
+  }
+  body.fs-open .fs-title,
+  body.fs-open .fs-game {
+    transition:
+      font-size 0.42s var(--ease),
+      max-width 0.42s var(--ease),
+      opacity 0.35s ease !important;
+  }
+
   body.fs-queue-open .fs-stage,
-  body.fs-open.fs-queue-open .fs-stage {
+  body.fs-open.fs-queue-open .fs-stage,
+  body.fs-open.fs-lyrics-open .fs-stage {
     transform: translateX(-4px);
     max-width: calc(100% - min(100vw - 24px, 360px) - 16px);
   }
 
-  /* Smaller cover when queue open */
   body.fs-queue-open .fs-cover,
-  body.fs-open.fs-queue-open .fs-cover {
-    width: min(180px, 42vw) !important;
-    max-width: min(180px, 42vw) !important;
+  body.fs-open.fs-queue-open .fs-cover,
+  body.fs-open.fs-lyrics-open .fs-cover,
+  body.fs-queue-open .fs-cover {
+    width: 56px !important;
+    min-width: 56px !important;
+    max-width: 56px !important;
+    height: 56px !important;
+    border-radius: 10px !important;
+    transition:
+      width 0.42s var(--ease),
+      height 0.42s var(--ease),
+      min-width 0.42s var(--ease),
+      max-width 0.42s var(--ease),
+      border-radius 0.35s ease !important;
+  }
+  body.fs-open .fs-title,
+  body.fs-open .fs-game {
+    transition:
+      font-size 0.42s var(--ease),
+      max-width 0.42s var(--ease),
+      opacity 0.35s ease !important;
+  }
+  body.fs-open.fs-queue-open .fs-title,
+  body.fs-open.fs-lyrics-open .fs-title {
+    font-size: 0.95rem !important;
+    font-weight: 600 !important;
+    max-width: min(280px, 70vw) !important;
+  }
+  body.fs-open.fs-queue-open .fs-game,
+  body.fs-open.fs-lyrics-open .fs-game {
+    font-size: 0.75rem !important;
+    max-width: min(280px, 70vw) !important;
   }
 
-  /* Smaller title when queue open */
   body.fs-queue-open .fs-title,
-  body.fs-open.fs-queue-open .fs-title {
-    font-size: 1.2rem !important;
-    max-width: min(280px, 70vw);
+  body.fs-open.fs-queue-open .fs-title,
+  body.fs-open.fs-lyrics-open .fs-title {
+    font-size: 0.95rem !important;
+    max-width: min(280px, 70vw) !important;
+    font-weight: 600 !important;
+    line-height: 1.25 !important;
   }
   body.fs-queue-open .fs-game,
-  body.fs-open.fs-queue-open .fs-game {
-    font-size: 0.85rem;
-    max-width: min(280px, 70vw);
+  body.fs-open.fs-queue-open .fs-game,
+  body.fs-open.fs-lyrics-open .fs-game {
+    font-size: 0.75rem !important;
+    max-width: min(280px, 70vw) !important;
+    line-height: 1.25 !important;
   }
 }
 
@@ -5502,14 +5710,18 @@ body.fs-queue-open .fs-queue {
     text-overflow: ellipsis !important;
     overflow: hidden !important;
     max-width: min(280px, 70vw) !important;
-    font-size: 1.2rem !important;
+    font-size: 0.95rem !important;
+    font-weight: 600 !important;
     line-height: 1.25 !important;
     padding-bottom: 0 !important;
   }
 
   body.fs-queue-open .fs-game,
-  body.fs-open.fs-queue-open .fs-game {
-    max-width: min(320px, 48vw);
+  body.fs-open.fs-queue-open .fs-game,
+  body.fs-open.fs-lyrics-open .fs-game {
+    max-width: min(280px, 70vw) !important;
+    font-size: 0.75rem !important;
+    line-height: 1.25 !important;
   }
 }
 
@@ -6098,7 +6310,7 @@ body.fs-open .noma-toast {
 
 .lib-page-sticky {
   display: flex;
-  align-items: center;
+  align-items: flex-end; /* tools share Y with create + toggles, not the title */
   justify-content: space-between;
   gap: 16px;
   flex-wrap: wrap;
@@ -6203,9 +6415,11 @@ body.fs-open .noma-toast {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
+  overflow-x: hidden;
   -webkit-overflow-scrolling: touch;
   margin-bottom: calc(var(--player-h) + env(safe-area-inset-bottom, 0px));
-  padding: 8px 4px 48px;
+  /* top room for hover lift; sides tight like before */
+  padding: 14px 4px 48px;
 }
 #lib-browse.is-entering {
   animation: fadeIn 0.35s var(--ease) both;
@@ -8956,9 +9170,14 @@ body.fs-open.fs-lyrics-open .fullscreen-player {
 
   body.fs-open.fs-queue-open .fs-cover,
   body.fs-queue-open .fs-cover,
-  body.fs-open.fs-lyrics-open .fs-cover {
-    width: min(180px, 42vw) !important;
-    max-width: min(180px, 42vw) !important;
+  body.fs-open.fs-lyrics-open .fs-cover,
+  body.fs-open.fs-queue-open .fs-cover,
+  body.fs-queue-open .fs-cover {
+    width: 56px !important;
+    min-width: 56px !important;
+    max-width: 56px !important;
+    height: 56px !important;
+    border-radius: 10px !important;
   }
 
   body.fs-open.fs-queue-open .fullscreen-player,
@@ -9063,6 +9282,17 @@ body.fs-title-lock .fs-game {
   display: block !important;
   -webkit-line-clamp: unset !important;
   line-clamp: unset !important;
+}
+
+/* While unlocking after queue/lyrics close: stay single-line + centered so text doesn’t drift then snap */
+body.fs-title-lock .fs-title,
+body.fs-title-lock .fs-game {
+  text-align: center !important;
+  margin-left: auto !important;
+  margin-right: auto !important;
+  max-width: min(560px, 88vw) !important;
+  width: auto !important;
+  transform: none !important;
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -9310,7 +9540,8 @@ body.fs-closing-layout .fs-cover {
 #other-browse .games-row-scroll {
   overflow-x: hidden !important;
   overflow-y: visible !important;
-  padding: 0 0 8px;
+  /* top pad so translateY(-3px) hover isn’t clipped */
+  padding: 12px 0 12px;
   scroll-snap-type: none;
   touch-action: pan-y;
   mask-image: none !important;
@@ -9359,6 +9590,10 @@ body.fs-closing-layout .fs-cover {
   :root {
     --player-h: 58px;
     --phone-tabbar-h: 52px;
+    /* player sits above tab bar → clear both + small gap */
+    --scroll-pad-bottom: calc(
+      var(--player-h) + var(--phone-tabbar-h) + env(safe-area-inset-bottom, 0px) + 20px
+    );
   }
 
   /* Status strip only; real chrome is phone-tabbar + compact player */
@@ -9371,14 +9606,18 @@ body.fs-closing-layout .fs-cover {
     min-height: env(safe-area-inset-top, 0px);
     height: auto;
     padding: env(safe-area-inset-top, 0px) 10px 0;
-    border: none;
-    background: transparent;
+    border: none !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
     display: flex;
     align-items: flex-start;
     justify-content: flex-end;
     gap: 6px;
     pointer-events: none;
     box-sizing: border-box;
+    overflow: visible !important;
   }
   .topbar .logo,
   .topbar #topbar-tabs,
@@ -9423,17 +9662,142 @@ body.fs-closing-layout .fs-cover {
     padding-top: calc(env(safe-area-inset-top, 0px) + 52px);
     padding-bottom: 0 !important;
   }
-  /* Lists fill to the player — padding only inside the scroller */
+  /* Lists fill under chrome — padding only inside the scroller */
   #games-browse,
   #other-browse,
-  #global-search-results {
+  #global-search-results,
+  #lib-browse,
+  .track-list-scroll,
+  .games-cat-scroll,
+  #games-browse .games-cat-scroll,
+  #other-browse .games-cat-scroll {
     margin-bottom: 0 !important;
-    padding-right: 8px !important;
-    padding-bottom: calc(var(--player-h) + var(--phone-tabbar-h) + env(safe-area-inset-bottom, 0px) + 8px) !important;
+    padding-bottom: var(--scroll-pad-bottom) !important;
+  }
+  #games-browse,
+  #other-browse,
+  #global-search-results,
+  #lib-browse {
+    padding-left: 6px !important;
+    padding-right: 6px !important;
+  }
+  #games-browse .games-row-scroll {
+    padding: 8px 4px 16px !important;
+  }
+
+  /*
+    Category fullscreen MUST match Andere phone cards.
+    Markup is .games-cat-fs-grid (not .games-grid / .games-row-track).
+  */
+  body.games-cat-open .games-cat-scroll {
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    padding: 8px 4px 16px !important;
+    margin: 0 !important;
+    -webkit-overflow-scrolling: touch !important;
+  }
+  body.games-cat-open .games-cat-fs-grid,
+  #games-browse .games-cat-fs-grid {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 12px !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    padding: 0 2px 12px !important;
+    margin: 0 !important;
+  }
+  /* ID in selector so this beats any leftover #games-browse .game-card { 120px } */
+  body.games-cat-open #games-browse .games-cat-fs-grid .game-card,
+  #games-browse .games-cat-fs-grid .game-card {
+    width: 100% !important;
+    max-width: none !important;
+    min-width: 0 !important;
+    flex: none !important;
+    margin: 0 !important;
+    overflow: hidden !important;
+    border-radius: var(--radius) !important;
+  }
+  body.games-cat-open #games-browse .games-cat-fs-grid .game-card-art,
+  #games-browse .games-cat-fs-grid .game-card-art {
+    width: 100% !important;
+    aspect-ratio: 1 / 1 !important;
+    height: auto !important;
+    max-width: none !important;
+    max-height: none !important;
+    overflow: hidden !important;
+    border-radius: calc(var(--radius) - 1px) calc(var(--radius) - 1px) 0 0 !important;
+  }
+  body.games-cat-open #games-browse .games-cat-fs-grid .game-card-art img,
+  #games-browse .games-cat-fs-grid .game-card-art img {
+    width: 100% !important;
+    height: 100% !important;
+    max-width: none !important;
+    max-height: none !important;
+    object-fit: cover !important;
+    display: block !important;
+    border-radius: inherit !important;
+  }
+  body.games-cat-open .games-cat-fs-grid .game-card-art img,
+  #games-browse .games-cat-fs-grid .game-card-art img {
+    width: 100% !important;
+    height: 100% !important;
+    max-width: none !important;
+    max-height: none !important;
+    object-fit: cover !important;
+    display: block !important;
+    border-radius: inherit !important;
+  }
+  body.games-cat-open .games-cat-fs-grid .card-body {
+    padding: 8px 10px 12px !important;
+  }
+
+  /* Main games rows on phone (horizontal shelves) */
+  #games-browse .games-row-track .game-card {
+    width: 148px !important;
+    max-width: 148px !important;
+    flex-shrink: 0 !important;
+    overflow: hidden !important;
+  }
+  #games-browse .games-row-track .game-card-art {
+    width: 100% !important;
+    aspect-ratio: 1 / 1 !important;
+    overflow: hidden !important;
+    border-radius: calc(var(--radius) - 1px) calc(var(--radius) - 1px) 0 0 !important;
+  }
+  #games-browse .games-row-track .game-card-art img {
+    width: 100% !important;
+    height: 100% !important;
+    object-fit: cover !important;
+    border-radius: inherit !important;
+  }
+  .game-card .card-body {
+    padding: 8px 10px 12px !important;
+  }
+  .game-card-title,
+  .pl-card-title {
+    font-size: 0.82rem !important;
+  }
+  .game-card-sub,
+  .pl-card-sub {
+    font-size: 0.7rem !important;
   }
   #tab-games.tab-panel.active,
   #tab-other.tab-panel.active {
+    display: flex !important;
+    flex-direction: column !important;
+    flex: 1 !important;
+    min-height: 0 !important;
+    overflow: hidden !important;
     padding-bottom: 0 !important;
+  }
+  #other-browse {
+    flex: 1 !important;
+    min-height: 0 !important;
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+    -webkit-overflow-scrolling: touch !important;
+    overscroll-behavior-y: contain !important;
   }
 
   /* Library: sticky chrome fixed, #lib-browse is the only scroller */
@@ -9453,7 +9817,7 @@ body.fs-closing-layout .fs-cover {
     -webkit-overflow-scrolling: touch !important;
     margin-bottom: 0 !important;
     padding-right: 8px !important;
-    padding-bottom: calc(var(--player-h) + var(--phone-tabbar-h) + env(safe-area-inset-bottom, 0px) + 8px) !important;
+    /* padding-bottom comes from the shared scroll list above */
   }
 
   /* Page titles + filters */
@@ -9465,31 +9829,39 @@ body.fs-closing-layout .fs-cover {
     gap: 10px;
     flex-shrink: 0;
   }
+  /* Phone library: title + Erstellen on one row, filters under, search tools under */
   .lib-title-block {
-    display: flex;
-    flex-direction: row;
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    grid-template-areas:
+      "title create"
+      "filters filters";
     align-items: center;
-    justify-content: space-between;
-    gap: 10px;
+    column-gap: 10px;
+    row-gap: 10px;
     width: 100%;
+  }
+  .lib-title-block .page-title {
+    grid-area: title;
   }
   .lib-title-actions {
     display: contents;
   }
   .lib-create-wrap {
+    grid-area: create;
     flex-shrink: 0;
-    margin-left: auto;
+    margin-left: 0;
+    justify-self: end;
   }
-  /* Filter pill only as wide as its chips — not full row past "Alles" */
   .lib-filter-toggle,
   .lib-filters,
   .lib-filter-row,
   .lib-chip-row {
+    grid-area: filters;
     flex: 0 0 auto !important;
     width: auto !important;
     max-width: 100%;
-    align-self: flex-start;
+    justify-self: start;
     display: inline-flex !important;
     flex-wrap: nowrap;
     gap: 4px;
@@ -9564,8 +9936,8 @@ body.fs-closing-layout .fs-cover {
     width: max-content !important;
     min-width: 100% !important;
   }
-  #games-browse .games-row-track .game-card,
-  #games-browse .game-card {
+  /* horizontal rows only — NOT category grid cards */
+  #games-browse .games-row-track .game-card {
     width: 120px !important;
     max-width: 120px !important;
     min-width: 120px !important;
@@ -9573,8 +9945,8 @@ body.fs-closing-layout .fs-cover {
     margin: 0 !important;
     scroll-snap-align: start !important;
   }
-  #games-browse .game-card img,
-  #games-browse .game-card-art {
+  #games-browse .games-row-track .game-card img,
+  #games-browse .games-row-track .game-card-art {
     width: 120px !important;
     height: 120px !important;
     max-width: 120px !important;
@@ -9582,31 +9954,65 @@ body.fs-closing-layout .fs-cover {
     border-radius: 10px;
   }
 
-  /* Movies / shows / other: leave their existing size (do not enlarge) */
+  /* Movies / shows / other: vertical 2-col grid (scroll the page, not sideways) */
+  #other-browse .games-row {
+    margin: 0 0 12px !important;
+  }
   #other-browse .games-row-scroll {
-    overflow-x: auto !important;
-    overflow-y: hidden !important;
+    overflow-x: hidden !important;
+    overflow-y: visible !important;
     -webkit-overflow-scrolling: touch !important;
+    padding: 8px 4px 16px !important;
+    margin: 0 !important;
+    scroll-snap-type: none !important;
+    touch-action: pan-y !important;
+    mask-image: none !important;
+    -webkit-mask-image: none !important;
   }
   #other-browse .games-row-track {
-    display: flex !important;
-    flex-wrap: nowrap !important;
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
     gap: 12px !important;
-    width: max-content !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    padding: 0 2px !important;
   }
   #other-browse .games-row-track .game-card,
   #other-browse .game-card {
-    width: 120px !important;
-    max-width: 120px !important;
-    min-width: 120px !important;
-    flex: 0 0 120px !important;
+    width: 100% !important;
+    max-width: none !important;
+    min-width: 0 !important;
+    flex: none !important;
+    scroll-snap-align: none !important;
+  }
+  #other-browse .game-card {
+    overflow: hidden !important;
+    border-radius: var(--radius) !important;
+  }
+  #other-browse .game-card-art {
+    border-radius: calc(var(--radius) - 1px) calc(var(--radius) - 1px) 0 0 !important;
+    overflow: hidden !important;
+  }
+  #other-browse .game-card-art img {
+    width: 100% !important;
+    height: 100% !important;
+    object-fit: cover !important;
+    border-radius: inherit !important;
   }
   #other-browse .game-card img,
   #other-browse .game-card-art {
-    width: 120px !important;
-    height: 120px !important;
+    width: 100% !important;
+    height: auto !important;
+    aspect-ratio: 1 / 1 !important;
     object-fit: cover !important;
-    border-radius: 10px;
+    border-radius: calc(var(--radius) - 1px) calc(var(--radius) - 1px) 0 0 !important;
+  }
+
+  /* Games rows: same shadow breathing room */
+  #games-browse .games-row-scroll {
+    padding: 10px 2px 18px !important;
+    margin-bottom: 2px !important;
   }
 
   /* Library: always 2 columns on phone (stops single card stretching full width) */
@@ -9614,8 +10020,11 @@ body.fs-closing-layout .fs-cover {
   #lib-browse.lib-view-grid {
     display: grid !important;
     grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-    gap: 12px !important;
+    gap: 14px 12px !important;
     align-content: start !important;
+    padding-left: 10px !important;
+    padding-right: 10px !important;
+    box-sizing: border-box !important;
   }
   .lib-browse.lib-view-grid .pl-card,
   #lib-browse.lib-view-grid .pl-card {
@@ -9848,6 +10257,7 @@ body.fs-closing-layout .fs-cover {
     gap: 10px !important;
   }
   /* FS chips = same look as topbar sleep (non-FS) */
+  /* Each chip = normal sleep-btn disc; wrap itself stays box-less */
   body.fs-open .sleep-wrap .settings-btn,
   body.fs-open .sleep-wrap .sleep-btn,
   body.fs-open .fs-queue-chip,
@@ -10013,26 +10423,76 @@ body.fs-closing-layout .fs-cover {
     border-radius: 999px !important;
     background: #fff !important;
   }
+  /* side controls stay normal icon buttons — NOT white play discs */
   body.fs-open #btn-shuffle,
   body.fs-open #btn-loop,
   body.fs-open #btn-prev,
-  body.fs-open #btn-next,
-  body.fs-open #btn-play {
+  body.fs-open #btn-next {
     display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
     visibility: visible !important;
     opacity: 1 !important;
+    width: 44px !important;
+    height: 44px !important;
+    min-width: 44px !important;
+    min-height: 44px !important;
+    border-radius: 50% !important;
+    background: transparent !important;
+    color: #fff !important;
+    padding: 0 !important;
+    box-shadow: none !important;
   }
+  body.fs-open #btn-shuffle svg,
+  body.fs-open #btn-loop svg,
+  body.fs-open #btn-prev svg,
+  body.fs-open #btn-next svg {
+    width: 24px !important;
+    height: 24px !important;
+    fill: currentColor !important;
+    margin: 0 !important;
+    transform: none !important;
+  }
+
+  /* ONLY play is the solid white disc */
   body.fs-open #btn-play {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    visibility: visible !important;
+    opacity: 1 !important;
     width: 56px !important;
     height: 56px !important;
+    min-width: 56px !important;
+    min-height: 56px !important;
     border-radius: 50% !important;
     background: #fff !important;
     color: #111 !important;
+    padding: 0 !important;
+    /* do NOT zero box-shadow — press glow needs it */
   }
+  /* same glow as minimized bottom-player play */
+  body.fs-open #btn-play.is-pressed,
+  body.fs-open #btn-play:active {
+    transform: scale(0.92) !important;
+    background: #eee !important;
+    box-shadow: 0 0 22px rgba(255, 255, 255, 0.35) !important;
+  }
+  body.fs-open #btn-play svg.icon,
   body.fs-open #btn-play .icon {
     width: 28px !important;
     height: 28px !important;
     fill: #111 !important;
+    margin: 0 !important;
+    transform: none !important;
+  }
+  body.fs-open #btn-play svg.hidden,
+  body.fs-open #btn-play .icon.hidden {
+    display: none !important;
+  }
+  body.fs-open #btn-play svg:not(.hidden),
+  body.fs-open #btn-play .icon:not(.hidden) {
+    display: block !important;
   }
 
   body.fs-open .fs-queue-chip {
@@ -10199,8 +10659,15 @@ body.fs-closing-layout .fs-cover {
     padding: 12px 14px 0;
   }
   #game-detail.game-detail,
+  #game-detail.tab-panel,
   .game-detail {
     padding: 0 14px;
+    /* climb under .content padding-top so hero can start at the real top */
+    margin-top: calc(-1 * (env(safe-area-inset-top, 0px) + 52px));
+    padding-top: calc(env(safe-area-inset-top, 0px) + 52px);
+    min-height: calc(100% + env(safe-area-inset-top, 0px) + 52px);
+    height: calc(100% + env(safe-area-inset-top, 0px) + 52px);
+    box-sizing: border-box;
   }
   /* Track list must be the only scroller so header can collapse */
   #game-detail .track-list-scroll {
@@ -10208,11 +10675,13 @@ body.fs-closing-layout .fs-cover {
     min-height: 0;
     overflow-y: auto;
     -webkit-overflow-scrolling: touch;
+    margin-bottom: 0 !important;
+    padding-bottom: var(--scroll-pad-bottom) !important;
   }
 
-    /* Hero fills under status + global search strip */
+  /* Hero starts at panel top (already under status) and bleeds sideways */
   #game-detail .detail-hero-bg {
-    top: calc(-1 * (env(safe-area-inset-top, 0px) + 56px)) !important;
+    top: 0 !important;
     left: -14px !important;
     right: -14px !important;
     width: auto !important;
