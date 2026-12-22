@@ -3531,22 +3531,24 @@ body.fs-open .sleep-chip {
   }
 }
 
-/* Compact: hide ⋯ + edit (smooth collapse, keep layout calm) */
-.game-sticky-top.is-collapsed #album-menu-btn,
-.game-sticky-top.is-collapsed #pl-edit-btn {
-  opacity: 0 !important;
-  width: 0 !important;
-  min-width: 0 !important;
-  max-width: 0 !important;
-  height: 40px !important;
-  padding: 0 !important;
-  margin: 0 !important;
-  border: 0 !important;
-  overflow: hidden !important;
-  pointer-events: none !important;
-  transform: scale(0.6);
-  box-shadow: none !important;
-  flex-shrink: 0;
+/* Compact: hide ⋯ + edit only on PHONE + PLAYLIST (not album, not iPad/PC) */
+@media (max-width: 720px) {
+  #game-detail.is-playlist-detail .game-sticky-top.is-collapsed #album-menu-btn,
+  #game-detail.is-playlist-detail .game-sticky-top.is-collapsed #pl-edit-btn {
+    opacity: 0 !important;
+    width: 0 !important;
+    min-width: 0 !important;
+    max-width: 0 !important;
+    height: 40px !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    border: 0 !important;
+    overflow: hidden !important;
+    pointer-events: none !important;
+    transform: scale(0.6);
+    box-shadow: none !important;
+    flex-shrink: 0;
+  }
 }
 #album-menu-btn,
 #pl-edit-btn {
@@ -3562,6 +3564,20 @@ body.fs-open .sleep-chip {
     box-shadow 0.2s ease;
 }
 
+/* Collapsed: ⋯ matches shuffle / other circle actions (40px) */
+.game-sticky-top.is-collapsed #album-menu-btn {
+  width: 40px !important;
+  height: 40px !important;
+  min-width: 40px !important;
+  min-height: 40px !important;
+  padding: 0 !important;
+  border-radius: 50% !important;
+  flex-shrink: 0;
+}
+.game-sticky-top.is-collapsed #album-menu-btn svg {
+  width: 18px;
+  height: 18px;
+}
 
 
 /* ===== Games page: console / franchise rows ===== */
