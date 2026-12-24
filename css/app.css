@@ -1829,12 +1829,32 @@ body.is-transitioning .time {
   color: var(--muted);
   padding: 4px 8px;
   border-radius: 999px;
-  transition: color 0.15s, background 0.15s;
+  transition: color 0.2s ease, background 0.15s ease;
 }
 
 .volume-wrap:hover {
-  color: var(--text);
+  color: #fff;
   background: rgba(255, 255, 255, 0.06);
+}
+
+/* Slider open (hover / focus / wheel force-open) → icon white */
+.volume-wrap:hover,
+.volume-wrap:focus-within,
+.volume-wrap.force-open {
+  color: #fff;
+}
+.volume-wrap:hover .volume-icon,
+.volume-wrap:focus-within .volume-icon,
+.volume-wrap.force-open .volume-icon,
+.volume-wrap:hover .volume-icon-on,
+.volume-wrap:focus-within .volume-icon-on,
+.volume-wrap.force-open .volume-icon-on,
+.volume-wrap:hover .volume-icon-mute,
+.volume-wrap:focus-within .volume-icon-mute,
+.volume-wrap.force-open .volume-icon-mute {
+  color: #fff;
+  fill: #fff;
+  opacity: 1;
 }
 
 .volume-wrap.force-open .volume-slider {
@@ -1846,6 +1866,7 @@ body.is-transitioning .time {
 .volume-icon {
   flex-shrink: 0;
   opacity: 0.9;
+  transition: color 0.2s ease, fill 0.2s ease, opacity 0.2s ease;
 }
 
 .volume-slider {
@@ -2218,7 +2239,7 @@ li.queue-item::marker,
   animation: confirmOverlayIn 0.22s ease both;
 }
 .confirm-overlay.is-closing {
-  animation: confirmOverlayOut 0.1s ease both;
+  animation: confirmOverlayOut 0.18s ease both;
   pointer-events: none;
 }
 @keyframes confirmOverlayIn {
@@ -2233,17 +2254,17 @@ li.queue-item::marker,
   width: min(360px, 100%);
   padding: 22px 20px 16px;
   border-radius: 16px;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  background: rgba(18, 18, 22, 0.96);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(0, 0, 0, 0.4);
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
-  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.5);
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
 }
 .confirm-overlay:not(.hidden):not(.is-closing) .confirm-dialog {
-  animation: confirmDialogIn 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: sleepIn 0.26s var(--ease) both;
 }
 .confirm-overlay.is-closing .confirm-dialog {
-  animation: confirmDialogOut 0.1s ease both;
+  animation: sleepOut 0.2s var(--ease) both;
 }
 @keyframes confirmDialogIn {
   from { opacity: 0; transform: translateY(10px) scale(0.96); }
@@ -5454,7 +5475,23 @@ body.fs-queue-open .queue-fs-expand svg {
 }
 
 .fs-cover {
-  transition: width 0.42s var(--ease), max-width 0.42s var(--ease);
+  /* fixed resting size so open doesn't flash from auto → Npx */
+  width: min(72vw, 340px);
+  max-width: min(72vw, 340px);
+  height: auto;
+  aspect-ratio: 1 / 1;
+  object-fit: cover;
+  border-radius: 16px;
+  transition:
+    width 0.42s var(--ease),
+    max-width 0.42s var(--ease),
+    height 0.42s var(--ease),
+    border-radius 0.35s ease,
+    transform 0.42s var(--ease);
+}
+.fs-stage {
+  /* avoid justify-content reflow when top chips appear */
+  transform: translateZ(0);
 }
 
 /* Inline list — wider, less gap, clear of sleep chip */
@@ -6619,10 +6656,44 @@ body.fs-open .noma-toast {
 }
 
 @media (hover: none), (pointer: coarse) {
+  /* Hide hover chrome on normal cards / playlists */
   .card-hover-actions {
     display: none !important;
     opacity: 0 !important;
     pointer-events: none !important;
+  }
+  /* Andere Songs: same play icon as desktop hover, always on */
+  .game-card.is-standalone-song .card-hover-actions {
+    display: block !important;
+    opacity: 1 !important;
+    pointer-events: none !important;
+  }
+  .game-card.is-standalone-song .card-hover-menu {
+    display: none !important;
+  }
+  .game-card.is-standalone-song .card-hover-play,
+  .game-card.is-standalone-song .card-hover-play.is-icon-only {
+    display: grid !important;
+    pointer-events: none !important; /* whole card still plays on tap */
+    right: 8px !important;
+    bottom: 8px !important;
+    width: 36px !important;
+    height: 36px !important;
+    border-radius: 50% !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    color: #fff !important;
+    opacity: 0.95 !important;
+  }
+  .game-card.is-standalone-song .card-hover-play svg {
+    fill: #fff !important;
+    color: #fff !important;
+    filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.85))
+            drop-shadow(0 0 6px rgba(0, 0, 0, 0.45)) !important;
+    width: 22px !important;
+    height: 22px !important;
+    filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.75))
+            drop-shadow(0 0 6px rgba(0, 0, 0, 0.45));
   }
   .pl-card:hover {
     transform: none;
@@ -9596,6 +9667,25 @@ body.fs-closing-layout .fs-cover {
   color: #fff !important;
   width: 28px;
   height: 28px;
+  /* readable on white / bright covers (desktop hover + mobile) */
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.85))
+          drop-shadow(0 0 6px rgba(0, 0, 0, 0.45));
+}
+/* iPad / coarse that still reports hover: keep the same icon visible */
+@media (pointer: coarse) {
+  .game-card.is-standalone-song .card-hover-actions {
+    display: block !important;
+    opacity: 1 !important;
+    pointer-events: none !important;
+  }
+  .game-card.is-standalone-song .card-hover-menu {
+    display: none !important;
+  }
+  .game-card.is-standalone-song .card-hover-play,
+  .game-card.is-standalone-song .card-hover-play.is-icon-only {
+    display: grid !important;
+    opacity: 0.95 !important;
+  }
 }
 
 
@@ -11382,4 +11472,145 @@ body.fs-queue-multi #fs-queue-list .queue-item.is-selected {
 }
 .fs-lyrics-line.is-rich {
   position: relative;
+}
+
+.listen-tracks-panel .listen-track-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  width: 100%;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  font: inherit;
+}
+.listen-tracks-panel .listen-track-row img {
+  width: 44px;
+  height: 44px;
+  border-radius: 8px;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+.listen-tracks-panel .listen-track-meta {
+  flex: 1;
+  min-width: 0;
+}
+.listen-tracks-panel .listen-track-meta .t {
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.listen-tracks-panel .listen-track-meta .s {
+  font-size: 0.8rem;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.listen-tracks-panel .listen-track-clear {
+  flex-shrink: 0;
+  width: 34px;
+  height: 34px;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(255, 80, 80, 0.12);
+  color: #ff6b6b;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  cursor: pointer;
+  transition: background 0.15s ease, transform 0.12s ease;
+}
+.listen-tracks-panel .listen-track-clear:hover {
+  background: rgba(255, 80, 80, 0.22);
+}
+.listen-tracks-panel .listen-track-clear:active {
+  transform: scale(0.92);
+}
+.listen-tracks-panel .listen-track-clear svg {
+  display: block;
+}
+
+/* ── Shared modal shell (frosted panels + fading dim) ── */
+/* Overlay stays transparent so panel backdrop-filter works.
+   Dim lives on ::before so it can fade without killing blur. */
+.add-to-pl-overlay,
+.confirm-overlay,
+#copy-link-overlay,
+#listen-tracks-overlay {
+  background: transparent !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+.add-to-pl-overlay::before,
+.confirm-overlay::before,
+#copy-link-overlay::before,
+#listen-tracks-overlay::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.45);
+  z-index: 0;
+  pointer-events: none;
+}
+.add-to-pl-overlay:not(.hidden):not(.is-closing)::before,
+.confirm-overlay:not(.hidden):not(.is-closing)::before,
+#copy-link-overlay:not(.hidden):not(.is-closing)::before,
+#listen-tracks-overlay:not(.hidden):not(.is-closing)::before {
+  animation: confirmOverlayIn 0.22s ease both;
+}
+.add-to-pl-overlay.is-closing::before,
+.confirm-overlay.is-closing::before,
+#copy-link-overlay.is-closing::before,
+#listen-tracks-overlay.is-closing::before {
+  animation: confirmOverlayOut 0.18s ease both;
+}
+
+/* Don't fade the whole overlay (that kills blur); only ::before dims */
+.confirm-overlay:not(.hidden):not(.is-closing),
+#copy-link-overlay:not(.hidden):not(.is-closing),
+#listen-tracks-overlay:not(.hidden):not(.is-closing),
+.add-to-pl-overlay:not(.hidden):not(.is-closing) {
+  animation: none !important;
+}
+.confirm-overlay.is-closing,
+#copy-link-overlay.is-closing,
+#listen-tracks-overlay.is-closing,
+.add-to-pl-overlay.is-closing {
+  animation: none !important;
+  pointer-events: none;
+}
+
+/* Frosted frames — same as GitHub add-to-pl */
+.add-to-pl-panel,
+.confirm-dialog,
+.copy-link-dialog,
+.listen-tracks-panel {
+  position: relative;
+  z-index: 1;
+  background: rgba(0, 0, 0, 0.4) !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+  backdrop-filter: blur(20px) !important;
+  -webkit-backdrop-filter: blur(20px) !important;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+}
+
+/* One open/close motion for every modal panel (sleep menu style) */
+.add-to-pl-overlay:not(.hidden):not(.is-closing) .add-to-pl-panel,
+.confirm-overlay:not(.hidden):not(.is-closing) .confirm-dialog,
+#copy-link-overlay:not(.hidden):not(.is-closing) .copy-link-dialog,
+#listen-tracks-overlay:not(.hidden):not(.is-closing) .listen-tracks-panel,
+#listen-tracks-overlay:not(.hidden):not(.is-closing) .add-to-pl-panel {
+  animation: sleepIn 0.26s var(--ease) both;
+}
+.add-to-pl-overlay.is-closing .add-to-pl-panel,
+.confirm-overlay.is-closing .confirm-dialog,
+#copy-link-overlay.is-closing .copy-link-dialog,
+#listen-tracks-overlay.is-closing .listen-tracks-panel,
+#listen-tracks-overlay.is-closing .add-to-pl-panel {
+  animation: sleepOut 0.2s var(--ease) both;
 }

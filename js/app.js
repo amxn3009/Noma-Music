@@ -11,7 +11,7 @@ const supabase =
     : null;
 
 /** Bump this every time you deploy so Settings shows you’re on the build you think. */
-const APP_VERSION = '22.12.26, bug fixes';
+const APP_VERSION = '24.12.26, bug fixes, polish';
 
 let LIBRARY = [];
 /** Movies / shows / standalone songs (merged into LIBRARY with .kind). */
@@ -709,6 +709,20 @@ function bindProfileAuth() {
   });
 
   $("#profile-sync-now")?.addEventListener("click", () => syncNow());
+  // Most-listened song row → full list
+  const openListenList = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    openListenTracksMenu();
+  };
+  $("#profile-top-track-row")?.addEventListener("click", openListenList);
+  $("#profile-top-track-row")?.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" || e.key === " ") openListenList(e);
+  });
+  $("#listen-tracks-close")?.addEventListener("click", () => closeListenTracksMenu());
+  $("#listen-tracks-overlay")?.addEventListener("click", (e) => {
+    if (e.target === e.currentTarget) closeListenTracksMenu();
+  });
 }
 
 let LYRICS_DB = {}; // key → { lines: [{ tSec, text }] }
@@ -2561,20 +2575,17 @@ function trackAlbumLabelFs(game, track) {
 /** Best playable URL for this track on this device */
 function getTrackUrl(track) {
   if (!track) return "";
-  // Accept common typo fileiIos / fileIOS
   const iosFile = track.fileIos || track.fileiIos || track.fileIOS || "";
-  if (isIOS() && iosFile) return iosFile;
-  const isSafari =
-    /^((?!chrome|android).)*safari/i.test(navigator.userAgent) ||
-    (/apple/i.test(navigator.vendor || "") &&
-      !/crios|fxios/i.test(navigator.userAgent));
-  if (isSafari && iosFile) return iosFile;
-  // Prefer m4a companion when primary is opus (desktop demux often fails on bad opus)
-  const primary = track.file || track.url || track.src || "";
-  if (/\.opus($|\?)/i.test(primary) && iosFile && /\.m4a($|\?)/i.test(iosFile)) {
-    return iosFile;
+  // m4a only on real iOS / pure Safari — never force it on desktop Chrome/Edge
+  if (iosFile) {
+    if (typeof isIOS === "function" && isIOS()) return iosFile;
+    const isSafari =
+      /^((?!chrome|android).)*safari/i.test(navigator.userAgent) ||
+      (/apple/i.test(navigator.vendor || "") &&
+        !/crios|fxios|edg/i.test(navigator.userAgent));
+    if (isSafari) return iosFile;
   }
-  return track.file;
+  return track.file || track.url || track.src || "";
 }
 
 function isWebAudioFile(url) {
@@ -3051,9 +3062,21 @@ function flushListenTime(opts = {}) {
 
   if (!Number.isFinite(delta) || delta <= 0) return;
 
-  // Only ignore absurd clock jumps (e.g. device left for days). Normal bg listening is fully counted.
-  const MAX_CHUNK = 12 * 3600; // 12 hours
+  // Cap one flush: real bg listen is fine; overnight lock with dead media is not.
+  // ~20 min max per chunk — heartbeat is 10s so normal play is unaffected.
+  const MAX_CHUNK = 20 * 60;
   if (delta > MAX_CHUNK) delta = MAX_CHUNK;
+
+  // If the page was hidden for this whole slice and media isn't actually advancing,
+  // don't credit wall-clock time (sleep-timer / failed next-track / frozen element).
+  if (typeof document !== "undefined" && document.visibilityState !== "visible") {
+    let mediaAlive = false;
+    try {
+      if (useMediaEl && mediaEl && !mediaEl.paused && !mediaEl.ended) mediaAlive = true;
+      if (!useMediaEl && state.playing && decodedBuffer) mediaAlive = true;
+    } catch (_) {}
+    if (!mediaAlive) return;
+  }
 
   const stats = loadListenStats();
   stats.totalSec = (stats.totalSec || 0) + delta;
@@ -3111,6 +3134,117 @@ function endListenSession() {
   flushListenTime({ force: true });
   listenClock.lastTs = 0;
   stopListenHeartbeat();
+}
+
+function clearListenTrack(trackKey) {
+  const stats = loadListenStats();
+  const row = stats.tracks?.[trackKey];
+  if (!row) return false;
+  const sec = Number(row.sec) || 0;
+  delete stats.tracks[trackKey];
+  stats.totalSec = Math.max(0, (Number(stats.totalSec) || 0) - sec);
+  // best-effort week trim (current week only)
+  const wk = isoWeekKey();
+  if (stats.weeks?.[wk] != null) {
+    stats.weeks[wk] = Math.max(0, (Number(stats.weeks[wk]) || 0) - sec);
+  }
+  saveListenStats(stats);
+  return true;
+}
+
+function openListenTracksMenu() {
+  const overlay = $("#listen-tracks-overlay");
+  const list = $("#listen-tracks-list");
+  const search = $("#listen-tracks-search");
+  if (!overlay || !list) return;
+
+  const render = () => {
+    const q = (search?.value || "").trim().toLowerCase();
+    const ls = loadListenStats();
+    const rows = Object.entries(ls.tracks || {})
+      .map(([key, v]) => ({ key, sec: Number(v.sec) || 0, gameId: v.gameId }))
+      // hide anything that would show as "0min"
+      .filter((r) => r.sec >= 60)
+      .sort((a, b) => b.sec - a.sec);
+
+    const filtered = rows.filter((r) => {
+      if (!q) return true;
+      const [gid, tid] = r.key.split("::");
+      const game = LIBRARY.find((g) => g.id === gid);
+      const track = game?.tracks?.find((t) => t.id === tid);
+      const hay = `${track?.title || ""} ${game?.title || ""} ${game?.short || ""}`.toLowerCase();
+      return hay.includes(q);
+    });
+
+    if (!filtered.length) {
+      list.innerHTML = `<li class="muted" style="padding:16px;text-align:center">Keine Einträge</li>`;
+      return;
+    }
+
+    list.innerHTML = filtered
+      .map((r) => {
+        const [gid, tid] = r.key.split("::");
+        const game = LIBRARY.find((g) => g.id === gid);
+        const track = game?.tracks?.find((t) => t.id === tid);
+        const title = track?.title || tid || "Unbekannt";
+        const sub = [game?.short || game?.title || "", formatListenDuration(r.sec)]
+          .filter(Boolean)
+          .join(" · ");
+        const cover = trackCoverUrl(game, track) || PLACEHOLDER;
+        return `<li>
+          <div class="listen-track-row" data-key="${escapeHtml(r.key)}">
+            <img src="${escapeHtml(cover)}" alt="" draggable="false">
+            <div class="listen-track-meta">
+              <div class="t">${escapeHtml(title)}</div>
+              <div class="s">${escapeHtml(sub)}</div>
+            </div>
+            <button type="button" class="listen-track-clear" data-clear-key="${escapeHtml(r.key)}" title="Hörzeit löschen" aria-label="Hörzeit löschen">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true">
+                <path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/>
+              </svg>
+            </button>
+          </div>
+        </li>`;
+      })
+      .join("");
+
+    list.querySelectorAll("[data-clear-key]").forEach((btn) => {
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const key = btn.getAttribute("data-clear-key");
+        if (!key) return;
+        clearListenTrack(key);
+        render();
+        if (typeof syncProfileForm === "function") syncProfileForm();
+        showToast?.("Hörzeit entfernt");
+      });
+    });
+  };
+
+  search && (search.value = "");
+  search?.oninput && (search.oninput = null);
+  if (search) search.oninput = () => render();
+  render();
+
+  clearTimeout(_listenTracksCloseTimer);
+  overlay.classList.remove("hidden", "is-closing");
+  overlay.setAttribute("aria-hidden", "false");
+}
+
+let _listenTracksCloseTimer = null;
+
+function closeListenTracksMenu() {
+  const overlay = $("#listen-tracks-overlay");
+  if (!overlay || overlay.classList.contains("hidden") || overlay.classList.contains("is-closing")) {
+    return;
+  }
+  overlay.classList.add("is-closing");
+  clearTimeout(_listenTracksCloseTimer);
+  _listenTracksCloseTimer = setTimeout(() => {
+    overlay.classList.add("hidden");
+    overlay.classList.remove("is-closing");
+    overlay.setAttribute("aria-hidden", "true");
+  }, 200);
 }
 
 function getLoopStartSec() {
@@ -3560,46 +3694,71 @@ async function playMediaUrl(url, track, offsetSec = 0) {
     return null;
   }
 
-  async function loadSrc(srcUrl) {
+  async function loadSrc(srcUrl, { attempts = 3 } = {}) {
     const abs = toAbs(srcUrl);
-    const needLoad =
-      mediaEl.getAttribute("src") !== abs && mediaEl.src !== abs;
-    if (needLoad) {
-      try {
-        mediaEl.pause();
-      } catch (_) {}
-      try {
-        mediaEl.volume = 0;
-      } catch (_) {}
-      mediaEl.src = abs;
-    }
-    await new Promise((resolve, reject) => {
-      if (!needLoad && mediaEl.readyState >= 1) {
-        resolve();
-        return;
+    let lastErr = null;
+
+    for (let i = 0; i < attempts; i++) {
+      const needLoad =
+        mediaEl.getAttribute("src") !== abs && mediaEl.src !== abs;
+      if (needLoad || i > 0) {
+        try {
+          mediaEl.pause();
+        } catch (_) {}
+        try {
+          mediaEl.removeAttribute("src");
+          mediaEl.load();
+        } catch (_) {}
+        try {
+          mediaEl.volume = 0;
+        } catch (_) {}
+        mediaEl.src = abs;
+        try {
+          mediaEl.load();
+        } catch (_) {}
       }
-      const onMeta = () => {
-        cleanup();
-        resolve();
-      };
-      const onErr = () => {
-        const code = mediaEl.error?.code;
-        const msg = mediaEl.error?.message || "";
-        cleanup();
-        reject(
-          new Error(
-            `Media load failed (${code || "?"}): ${msg || abs}`
-          )
-        );
-      };
-      const cleanup = () => {
-        mediaEl.removeEventListener("loadedmetadata", onMeta);
-        mediaEl.removeEventListener("error", onErr);
-      };
-      mediaEl.addEventListener("loadedmetadata", onMeta);
-      mediaEl.addEventListener("error", onErr);
-      mediaEl.load();
-    });
+
+      try {
+        await new Promise((resolve, reject) => {
+          if (mediaEl.readyState >= 1 && mediaEl.getAttribute("src") === abs) {
+            resolve();
+            return;
+          }
+          const onMeta = () => {
+            cleanup();
+            resolve();
+          };
+          const onErr = () => {
+            const code = mediaEl.error?.code;
+            const msg = mediaEl.error?.message || "";
+            cleanup();
+            reject(
+              new Error(
+                `Media load failed (${code || "?"}): ${msg || abs}`
+              )
+            );
+          };
+          const cleanup = () => {
+            mediaEl.removeEventListener("loadedmetadata", onMeta);
+            mediaEl.removeEventListener("error", onErr);
+            clearTimeout(timer);
+          };
+          const timer = setTimeout(() => {
+            cleanup();
+            reject(new Error(`Media load timeout: ${abs}`));
+          }, 12000);
+          mediaEl.addEventListener("loadedmetadata", onMeta);
+          mediaEl.addEventListener("error", onErr);
+        });
+        return; // success
+      } catch (err) {
+        lastErr = err;
+        console.warn(`[Noma] media load attempt ${i + 1}/${attempts} failed`, abs, err);
+        // short backoff — helps after lock / radio sleep
+        await new Promise((r) => setTimeout(r, 250 + i * 350));
+      }
+    }
+    throw lastErr || new Error(`Media load failed: ${abs}`);
   }
 
   try {
@@ -3608,7 +3767,7 @@ async function playMediaUrl(url, track, offsetSec = 0) {
     const alt = altFormatUrl(url);
     if (!alt) throw err1;
     console.warn("[Noma] media load failed, trying alt format", url, "→", alt);
-    await loadSrc(alt);
+    await loadSrc(alt, { attempts: 3 });
   }
 
   state.duration = resolveMediaDuration(mediaEl, track);
@@ -4536,7 +4695,7 @@ function bindHotkeys() {
           break;
         }
         if (!$("#pl-meta-overlay")?.classList.contains("hidden") && $("#pl-meta-overlay")) {
-          $("#pl-meta-overlay").classList.add("hidden");
+          void closeSheetOverlay($("#pl-meta-overlay"));
           handled = true;
           break;
         }
@@ -4952,34 +5111,95 @@ async function decodeBfstm(url, isStale = () => false) {
 
 let prefetchTimer = null;
 let prefetchRunning = false;
+const warmStreamUrls = new Set();
 
-/** Only warm the *next* track, deferred, one at a time — aggressive prefetch was jamming iPad. */
+/** ~GB RAM if browser reports it (Chrome/Android). iOS usually undefined. */
+function deviceMemGB() {
+  const n = Number(navigator.deviceMemory);
+  return Number.isFinite(n) && n > 0 ? n : 0;
+}
+
+/** Stream warm: load only the start into browser cache — never play. */
+function warmStreamUrl(url) {
+  if (!url || warmStreamUrls.has(url)) return;
+  warmStreamUrls.add(url);
+  try {
+    const a = new Audio();
+    a.preload = "auto";
+    // only set CORS for absolute cross-origin URLs — same-origin vite needs none
+    if (/^https?:\/\//i.test(url) && !url.startsWith(location.origin)) {
+      a.crossOrigin = "anonymous";
+    }
+    a.src = url;
+    a.load();
+    // optional: see it in console while testing
+    // console.debug("[Noma prefetch stream]", url);
+  } catch (e) {
+    console.warn("[Noma prefetch stream failed]", url, e);
+  }
+}
+
+function queueItemUrl(item) {
+  const t = item?.track;
+  if (!t) return "";
+  return (
+    (typeof getTrackUrl === "function" ? getTrackUrl(t) : null) ||
+    t.url ||
+    t.file ||
+    t.src ||
+    ""
+  );
+}
+
+/** Next always; previous only if deviceMemory ≥ 4 (or desktop with no report). */
 function prefetchNearbyBfstm() {
   if (prefetchTimer) {
     clearTimeout(prefetchTimer);
     prefetchTimer = null;
   }
-  // Wait until current song is decoding/playing so we don't fight the main load
   prefetchTimer = setTimeout(() => {
     prefetchTimer = null;
-    void runPrefetchNext();
+    void runPrefetchNearby();
   }, 1200);
 }
 
-async function runPrefetchNext() {
+async function runPrefetchNearby() {
+  /**console.log("[Noma prefetch]", {
+    mem: deviceMemGB(),
+    idx: state.queueIndex,
+    len: state.queue.length,
+    next: queueItemUrl(state.queue[state.queueIndex + 1]),
+    prev: queueItemUrl(state.queue[state.queueIndex - 1]),
+  });*/
   if (prefetchRunning) return;
-  const i = state.queueIndex + 1;
-  if (i < 0 || i >= state.queue.length) return;
-  const t = state.queue[i]?.track;
-  const url = t?.url || t?.file || t?.src;
-  if (!url || isWebAudioFile(url)) return;
-  if (decodeCacheGet(url)?.audioBuffer) return;
-
   prefetchRunning = true;
   try {
-    await decodeBfstm(url);
-  } catch (_) {
-    /* ignore */
+    const mem = deviceMemGB();
+    // iOS/unknown: next only. ≥4GB (or desktop with no report): next + prev
+    const isDesktop =
+      !("ontouchstart" in window) &&
+      !/iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
+    const allowPrev = mem >= 4 || (mem === 0 && isDesktop);
+
+    const idxs = [state.queueIndex + 1];
+    if (allowPrev) idxs.push(state.queueIndex - 1);
+
+    for (const i of idxs) {
+      if (i < 0 || i >= state.queue.length) continue;
+      const url = queueItemUrl(state.queue[i]);
+      if (!url) continue;
+
+      if (isWebAudioFile(url)) {
+        // opus / m4a / mp3 — warm network start only
+        warmStreamUrl(url);
+        continue;
+      }
+      // BFSTM
+      if (decodeCacheGet(url)?.audioBuffer) continue;
+      try {
+        await decodeBfstm(url);
+      } catch (_) {}
+    }
   } finally {
     prefetchRunning = false;
   }
@@ -5218,9 +5438,18 @@ async function init() {
   bindFsLyrics();
   updatePlayerUI();
   masterVolume = settings.volume ?? 1;
+  // Phone / small touch layout: always start at full volume
+  if (
+    (typeof isMobileLike === "function" && isMobileLike()) ||
+    window.matchMedia("(max-width: 720px)").matches
+  ) {
+    masterVolume = 1;
+    settings.volume = 1;
+  }
   const volSlider = $("#volume-slider");
   if (volSlider) volSlider.value = String(masterVolume);
   $("#volume-wrap")?.classList.toggle("is-muted", masterVolume <= 0.001);
+  if (typeof setVolume === "function") setVolume(masterVolume);
   window.addEventListener("resize", onBgResize, { passive: true });
   bindSettings();
   bindCustomTips();
@@ -5278,7 +5507,17 @@ async function init() {
       // Listening stats: stamp / flush on hide
       if (state.playing && listenClock.trackKey) {
         flushListenTime({ force: true });
-        listenClock.lastTs = Date.now();
+        // Don't keep the clock running while hidden unless media is still audibly going
+        let mediaAlive = false;
+        try {
+          if (useMediaEl && mediaEl && !mediaEl.paused && !mediaEl.ended) mediaAlive = true;
+          if (!useMediaEl && decodedBuffer && state.playing) mediaAlive = true;
+        } catch (_) {}
+        if (mediaAlive) listenClock.lastTs = Date.now();
+        else {
+          listenClock.lastTs = 0;
+          stopListenHeartbeat?.();
+        }
       }
 
       // keep current song; drop the rest of decode cache
@@ -7882,6 +8121,21 @@ function cancelEditIfNeeded() {
   if (plEdit.active) exitPlaylistEditMode(true);
 }
 
+function closeSheetOverlay(ov, afterMs = 200) {
+  if (!ov || ov.classList.contains("hidden") || ov.classList.contains("is-closing")) {
+    return Promise.resolve();
+  }
+  return new Promise((resolve) => {
+    ov.classList.add("is-closing");
+    ov.setAttribute("aria-hidden", "true");
+    setTimeout(() => {
+      ov.classList.add("hidden");
+      ov.classList.remove("is-closing");
+      resolve();
+    }, afterMs);
+  });
+}
+
 /** Modal: name + cover mode */
 function openPlaylistEditMetaModal(pl) {
   if (pl.id === FAVORITES_ID) return;
@@ -7978,7 +8232,14 @@ function openPlaylistEditMetaModal(pl) {
               const out = [];
               const seen = new Set();
               for (const g of LIBRARY) {
-                const gLabel = g.short || g.title || g.id || "";
+                const artistOrAlbum =
+                  g.kind === "song"
+                    ? (g.album || g.short || g.fullscreenName || "")
+                    : (g.short || g.title || g.id || "");
+                const gLabel =
+                  g.kind === "song"
+                    ? [g.title || g.id, artistOrAlbum].filter(Boolean).join(" · ")
+                    : (g.short || g.title || g.id || "");
                 if (g.cover && !seen.has(g.cover)) {
                   seen.add(g.cover);
                   out.push({ id: g.id, label: gLabel, cover: g.cover });
@@ -7987,9 +8248,14 @@ function openPlaylistEditMetaModal(pl) {
                   if (!tr?.cover || seen.has(tr.cover)) continue;
                   seen.add(tr.cover);
                   const tLabel = tr.title || tr.id || "Track";
+                  // songs: track · artist (album field); movies/shows: track · collection
+                  const sub =
+                    g.kind === "song"
+                      ? (g.album || g.short || g.fullscreenName || gLabel)
+                      : (g.short || g.title || "");
                   out.push({
                     id: `${g.id}::${tr.id || tLabel}`,
-                    label: gLabel ? `${tLabel} · ${gLabel}` : tLabel,
+                    label: sub ? `${tLabel} · ${sub}` : tLabel,
                     cover: tr.cover,
                   });
                 }
@@ -8031,7 +8297,9 @@ function openPlaylistEditMetaModal(pl) {
   }
   const modesEl = ov.querySelector("#pl-meta-modes");
   paintModes();
-  const close = () => ov.classList.add("hidden");
+  const close = () => {
+    void closeSheetOverlay(ov);
+  };
   ov.querySelector("#pl-meta-cancel").onclick = close;
   ov.querySelector("#pl-meta-save").onclick = () => {
     const name = (nameInput.value || "").trim() || pl.name;
@@ -8047,7 +8315,9 @@ function openPlaylistEditMetaModal(pl) {
     close();
   };
   ov.onclick = null; // only Abbrechen / Fertig close it
-  ov.classList.remove("hidden");
+  ov.classList.remove("hidden", "is-closing");
+  ov.setAttribute("aria-hidden", "false");
+  void ov.offsetWidth;
 }
 
 function openCoverPickList({ title, items, searchable }) {
@@ -8094,24 +8364,23 @@ function openCoverPickList({ title, items, searchable }) {
       list.querySelectorAll(".add-to-pl-item").forEach((btn) => {
         btn.addEventListener("click", () => {
           const it = items.find((x) => x.id === btn.dataset.id);
-          ov.classList.add("hidden");
-          resolve(it || null);
+          void closeSheetOverlay(ov).then(() => resolve(it || null));
         });
       });
     };
     paint();
     search.oninput = paint;
     ov.querySelector("#pl-cover-pick-cancel").onclick = () => {
-      ov.classList.add("hidden");
-      resolve(null);
+      void closeSheetOverlay(ov).then(() => resolve(null));
     };
     ov.onclick = (e) => {
       if (e.target === ov) {
-        ov.classList.add("hidden");
-        resolve(null);
+        void closeSheetOverlay(ov).then(() => resolve(null));
       }
     };
-    ov.classList.remove("hidden");
+    ov.classList.remove("hidden", "is-closing");
+    ov.setAttribute("aria-hidden", "false");
+    void ov.offsetWidth;
   });
 }
 
@@ -9083,16 +9352,30 @@ function openAddToPlaylistMenu(gameId, trackId) {
   }
 
   closeAllPopovers();
-  ov.classList.remove("hidden");
+  clearTimeout(_addToPlCloseTimer);
+  ov.classList.remove("hidden", "is-closing");
   ov.style.display = "";
   ov.setAttribute("aria-hidden", "false");
+  void ov.offsetWidth; // restart open anim
 }
 
+let _addToPlCloseTimer = null;
 function closeAddToPlMenu() {
-  $("#add-to-pl-overlay")?.classList.add("hidden");
-  $("#add-to-pl-overlay")?.setAttribute("aria-hidden", "true");
-  addToPlTarget = null;
-  addToPlSelected.clear();
+  const ov = document.getElementById("add-to-pl-overlay");
+  if (!ov || ov.classList.contains("hidden") || ov.classList.contains("is-closing")) {
+    addToPlTarget = null;
+    addToPlSelected.clear();
+    return;
+  }
+  ov.classList.add("is-closing");
+  ov.setAttribute("aria-hidden", "true");
+  clearTimeout(_addToPlCloseTimer);
+  _addToPlCloseTimer = setTimeout(() => {
+    ov.classList.add("hidden");
+    ov.classList.remove("is-closing");
+    addToPlTarget = null;
+    addToPlSelected.clear();
+  }, 200);
 }
 
 function getAddCollectionTracks() {
@@ -11742,23 +12025,43 @@ async function playCurrent() {
         const tryPlay = async (u) => {
           await playMediaUrl(u, track, 0);
         };
-        try {
-          await tryPlay(url);
-        } catch (err1) {
-          const alt =
-            track.fileIos && track.fileIos !== url
-              ? track.fileIos
-              : /\.opus($|\?)/i.test(url || "")
-                ? (url || "").replace(/\.opus(?=$|\?)/i, ".m4a")
-                : null;
-          if (!alt) throw err1;
-          console.warn("[Noma] stream failed, trying alt", url, "→", alt);
-          await tryPlay(alt);
+        const candidates = [];
+        const push = (u) => {
+          if (u && !candidates.includes(u)) candidates.push(u);
+        };
+        const iosFile = track.fileIos || track.fileiIos || track.fileIOS || "";
+        const preferIos =
+          (typeof isIOS === "function" && isIOS()) ||
+          (/^((?!chrome|android).)*safari/i.test(navigator.userAgent) &&
+            !/crios|fxios|edg/i.test(navigator.userAgent));
+        if (preferIos && iosFile) push(iosFile);
+        push(url);
+        // fallback only — never preferred on desktop
+        if (iosFile) push(iosFile);
+        if (/\.opus($|\?)/i.test(url || "")) {
+          push((url || "").replace(/\.opus(?=$|\?)/i, ".m4a"));
         }
+        if (/\.m4a($|\?)/i.test(url || "")) {
+          push((url || "").replace(/\.m4a(?=$|\?)/i, ".opus"));
+        }
+
+        let lastPlayErr = null;
+        for (const u of candidates) {
+          try {
+            await tryPlay(u);
+            lastPlayErr = null;
+            break;
+          } catch (err) {
+            lastPlayErr = err;
+            console.warn("[Noma] stream candidate failed", u, err);
+          }
+        }
+        if (lastPlayErr) throw lastPlayErr;
         if (gen !== playGen) return;
       }
 
       if (!$("#queue-panel")?.classList.contains("hidden")) renderQueue();
+      prefetchNearbyBfstm();
       return;
     }
 
@@ -16508,7 +16811,7 @@ function closeConfirmOverlay(after) {
     overlay.classList.remove("is-closing");
     overlay.setAttribute("aria-hidden", "true");
     after?.();
-  }, 100); // snappy close — matches CSS 0.1s
+  }, 200); // matches add-to-pl / sleepOut
 }
 
 function openClearQueueConfirm() {
@@ -17998,7 +18301,10 @@ function syncProfileForm() {
         .join(" · ");
     }
     if (trackCoverEl) {
-      trackCoverEl.src = game?.cover || PLACEHOLDER;
+      trackCoverEl.src =
+        (typeof trackCoverUrl === "function"
+          ? trackCoverUrl(game, track)
+          : track?.cover || game?.cover) || PLACEHOLDER;
       trackCoverEl.hidden = false;
     }
   } else {

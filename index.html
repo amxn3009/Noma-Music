@@ -786,7 +786,7 @@
         </div>
 
         <!-- Top song -->
-        <div class="profile-entity">
+        <div class="profile-entity" id="profile-top-track-row" role="button" tabindex="0" style="cursor:pointer">
           <div class="profile-entity-left">
             <span class="profile-stat-icon" aria-hidden="true">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/></svg>
@@ -1129,6 +1129,21 @@
     <div class="add-to-pl-sticky-bottom">
       <button type="button" id="add-to-pl-cancel" class="confirm-btn confirm-cancel">Abbrechen</button>
       <button type="button" id="add-to-pl-done" class="confirm-btn confirm-ok">Fertig</button>
+    </div>
+  </div>
+</div>
+
+<div id="listen-tracks-overlay" class="add-to-pl-overlay hidden" aria-hidden="true">
+  <div class="add-to-pl-panel listen-tracks-panel" role="dialog" aria-modal="true" aria-labelledby="listen-tracks-title">
+    <div class="add-to-pl-sticky-top">
+      <h3 id="listen-tracks-title">Hörzeit nach Songs</h3>
+      <div class="add-to-pl-search-wrap">
+        <input id="listen-tracks-search" type="search" placeholder="Song suchen…" autocomplete="off" spellcheck="false">
+      </div>
+    </div>
+    <ul id="listen-tracks-list" class="add-to-pl-list"></ul>
+    <div class="add-to-pl-sticky-bottom">
+      <button type="button" id="listen-tracks-close" class="confirm-btn confirm-ok" style="flex:1">Fertig</button>
     </div>
   </div>
 </div>
