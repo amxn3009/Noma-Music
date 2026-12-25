@@ -11,7 +11,7 @@ const supabase =
     : null;
 
 /** Bump this every time you deploy so Settings shows you’re on the build you think. */
-const APP_VERSION = '24.12.26, bug fixes, polish';
+const APP_VERSION = '25.12.26, fixed a lyrics bg problem, added lyrics for run away with me';
 
 let LIBRARY = [];
 /** Movies / shows / standalone songs (merged into LIBRARY with .kind). */
@@ -785,6 +785,28 @@ function normalizeWords(words) {
   });
 }
 
+// Background vocals: a pause inside them doesn't start a second row
+// (only parts marked "own" in the lyrics editor stay separate)
+function mergeLyricBg(row) {
+  const auto = (row.bg || []).filter((p) => !p.own && p.words && p.words.length);
+  if (auto.length < 2) return;
+  const first = auto[0];
+  first.words = auto.flatMap((p) => p.words).sort((a, b) => a.tSec - b.tSec);
+  first.text = first.words.map((w) => w.text.trim()).filter(Boolean).join(" ");
+  first.tSec = Math.min(...first.words.map((w) => w.tSec));
+  first.teSec = Math.max(...first.words.map((w) => w.teSec));
+  row.bg = row.bg.filter((p) => p === first || !auto.includes(p));
+}
+
+// A line stays lit from its first sound to its last, background vocals included
+function fitLyricLine(row) {
+  const parts = [...(row.words || []), ...(row.bg || []).flatMap((p) => [p, ...(p.words || [])])];
+  for (const u of parts) {
+    if (u.tSec < row.tSec) row.tSec = u.tSec;
+    if (row.teSec != null && u.teSec > row.teSec) row.teSec = u.teSec;
+  }
+}
+
 async function loadLyricsDb() {
   try {
     const res = await fetch("Assets/lyrics.json", { cache: "no-cache" });
@@ -810,8 +832,11 @@ async function loadLyricsDb() {
               teSec: toSec(b.te != null ? b.te : b.end),
               text: String(b.text || ""),
               words: normalizeWords(b.words),
+              own: !!b.own,
             }));
+            mergeLyricBg(row);
           }
+          fitLyricLine(row);
           return row;
         })
         .filter((ln) => ln.text || (ln.words && ln.words.length))

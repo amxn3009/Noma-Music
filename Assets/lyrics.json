@@ -15025,274 +15025,2932 @@
   ]
 },
 "run_away_with_me:main": {
+  "mode": "rich",
   "lines": [
     {
-      "t": "0:00:321",
-      "text": "♪"
-    },
-    {
-      "t": "0:16:642",
-      "text": "You're stuck in my head, stuck in my heart"
-    },
-    {
-      "t": "0:18:974",
-      "text": "Stuck in my body, body"
-    },
-    {
-      "t": "0:20:892",
-      "text": "I wanna go, get outta here"
-    },
-    {
-      "t": "0:22:854",
-      "text": "I'm sick of the party, party"
-    },
-    {
-      "t": "0:24:997",
-      "text": "I'd run away"
-    },
-    {
-      "t": "0:26:923",
-      "text": "I'd run away with you, ooh"
-    },
-    {
-      "t": "0:32:942",
-      "text": "This is the part you gotta say"
-    },
-    {
-      "t": "0:35:111",
-      "text": "All that you're feelin', feelin'"
-    },
-    {
-      "t": "0:37:065",
-      "text": "Packing a bag, leaving tonight"
-    },
-    {
-      "t": "0:38:889",
-      "text": "While everyone's sleepin', sleepin'"
-    },
-    {
-      "t": "0:40:996",
-      "text": "Let's run away"
-    },
-    {
-      "t": "0:42:819",
-      "text": "I'd run away with you, ooh"
-    },
-    {
-      "t": "0:47:438",
-      "text": "'Cause you make me feel like"
-    },
-    {
-      "t": "0:50:566",
-      "text": "I could be drivin' you all night"
-    },
-    {
-      "t": "0:54:540",
-      "text": "And I'll find your lips in the streetlights"
-    },
-    {
-      "t": "0:58:720",
-      "text": "I wanna be there with you, ooh"
-    },
-    {
-      "t": "1:04:794",
-      "text": "Baby (Hey)"
-    },
-    {
-      "t": "1:06:797",
-      "text": "Take me to the feeling (Hey)"
-    },
-    {
-      "t": "1:10:917",
-      "text": "I'll be your sinner in secret (Hey)"
-    },
-    {
-      "t": "1:14:840",
-      "text": "When the lights go out"
-    },
-    {
-      "t": "1:17:584",
-      "text": "Run away with me, run away with me"
-    },
-    {
-      "t": "1:20:957",
-      "text": "Baby (Hey)"
-    },
-    {
-      "t": "1:22:935",
-      "text": "Every single minute (Hey)"
-    },
-    {
-      "t": "1:26:996",
-      "text": "I'll be your hero and win it (Hey)"
-    },
-    {
-      "t": "1:30:919",
-      "text": "When the lights go out"
-    },
-    {
-      "t": "1:33:791",
-      "text": "Run away with me, run away with me"
-    },
-    {
-      "t": "1:39:405",
-      "text": "Up in the clouds, high as a kite"
-    },
-    {
-      "t": "1:41:597",
-      "text": "Over the city, city"
-    },
-    {
-      "t": "1:43:587",
-      "text": "We never sleep, we never try"
-    },
-    {
-      "t": "1:45:557",
-      "text": "When you are with me, with me"
-    },
-    {
-      "t": "1:47:600",
-      "text": "I wanna stay"
-    },
-    {
-      "t": "1:49:445",
-      "text": "I wanna stay with you, ooh"
-    },
-    {
-      "t": "1:53:911",
-      "text": "'Cause you make me feel like"
-    },
-    {
-      "t": "1:57:039",
-      "text": "I could be drivin' you all night"
-    },
-    {
-      "t": "2:01:013",
-      "text": "And I'll find your lips in the streetlights"
-    },
-    {
-      "t": "2:05:192",
-      "text": "I wanna be there with you, ooh"
-    },
-    {
-      "t": "2:10:745",
-      "text": "Oh, Baby (Hey)"
-    },
-    {
-      "t": "2:13:238",
-      "text": "Take me to the feeling (Hey)"
-    },
-    {
-      "t": "2:17:405",
-      "text": "I'll be your sinner in secret (Hey)"
-    },
-    {
-      "t": "2:21:354",
-      "text": "When the lights go out"
-    },
-    {
-      "t": "2:24:098",
-      "text": "Run away with me, run away with me"
-    },
-    {
-      "t": "2:26:934",
-      "text": "Oh, Baby (Hey)"
-    },
-    {
-      "t": "2:29:397",
-      "text": "Every single minute (Hey)"
-    },
-    {
-      "t": "2:33:510",
-      "text": "I'll be your hero and win it (Hey)"
-    },
-    {
-      "t": "2:37:330",
-      "text": "When the lights go out"
-    },
-    {
-      "t": "2:40:356",
-      "text": "Run away with me, run away with me"
-    },
-    {
-      "t": "2:43:682",
-      "text": "Hold on to me, I never wanna let you go"
-    },
-    {
-      "t": "2:48:249",
-      "text": "(Run away with me,) Oh (run away with me)"
-    },
-    {
-      "t": "2:51:589",
-      "text": "Over the weekend, we could turn the world to gold"
-    },
-    {
-      "t": "2:56:336",
-      "text": "(Run away with me,) Oh (run away with me)"
-    },
-    {
-      "t": "3:01:734",
-      "text": "(We could turn the world to gold, oh)"
-    },
-    {
-      "t": "3:07:840",
-      "text": "Over the weekend, we could turn the world to gold"
-    },
-    {
-      "t": "3:13:225",
-      "text": "Oh, oh"
-    },
-    {
-      "t": "3:17:165",
-      "text": "Oh, my Baby (Hey)"
-    },
-    {
-      "t": "3:19:818",
-      "text": "Take me to the feeling (Take me to, take me to it, yeah)"
-    },
-    {
-      "t": "3:23:825",
-      "text": "I'll be your sinner in secret (Hey)"
-    },
-    {
-      "t": "3:27:901",
-      "text": "When the lights go out"
-    },
-    {
-      "t": "3:30:517",
-      "text": "Run away with me, run away with me (Just run away with me)"
-    },
-    {
-      "t": "3:34:017",
-      "text": "Baby (Yeah, yeah)"
-    },
-    {
-      "t": "3:36:084",
-      "text": "Every single minute (Yeah, yeah)"
-    },
-    {
-      "t": "3:39:929",
-      "text": "I'll be your hero and win it (Hey)"
-    },
-    {
-      "t": "3:43:956",
-      "text": "When the lights go out"
-    },
-    {
-      "t": "3:46:776",
-      "text": "Run away with me, run away with me"
-    },
-    {
-      "t": "3:50:196",
-      "text": "♪"
-    },
-    {
-      "t": "3:54:771",
-      "text": "Run away with me, run away with me"
-    },
-    {
-      "t": "4:03:036",
-      "text": "Run away with me, run away with me"
+      "t": "0:00:295",
+      "te": "0:16:714",
+      "text": "♪",
+      "align": "left",
+      "track": 0,
+      "words": [
+        {
+          "t": "0:00:295",
+          "te": "0:16:714",
+          "text": "♪"
+        }
+      ]
+    },
+    {
+      "t": "0:16:714",
+      "te": "0:20:480",
+      "text": "You're stuck in my head, stuck in my heart, stuck in my body, body",
+      "align": "left",
+      "track": 0,
+      "words": [
+        {
+          "t": "0:16:714",
+          "te": "0:16:814",
+          "text": "You're "
+        },
+        {
+          "t": "0:16:814",
+          "te": "0:17:028",
+          "text": "stuck "
+        },
+        {
+          "t": "0:17:028",
+          "te": "0:17:200",
+          "text": "in "
+        },
+        {
+          "t": "0:17:200",
+          "te": "0:17:414",
+          "text": "my "
+        },
+        {
+          "t": "0:17:414",
+          "te": "0:17:800",
+          "text": "head, "
+        },
+        {
+          "t": "0:17:800",
+          "te": "0:18:037",
+          "text": "stuck "
+        },
+        {
+          "t": "0:18:036",
+          "te": "0:18:190",
+          "text": "in "
+        },
+        {
+          "t": "0:18:190",
+          "te": "0:18:417",
+          "text": "my "
+        },
+        {
+          "t": "0:18:414",
+          "te": "0:18:819",
+          "text": "heart, "
+        },
+        {
+          "t": "0:18:821",
+          "te": "0:19:093",
+          "text": "stuck "
+        },
+        {
+          "t": "0:19:093",
+          "te": "0:19:225",
+          "text": "in "
+        },
+        {
+          "t": "0:19:225",
+          "te": "0:19:402",
+          "text": "my "
+        },
+        {
+          "t": "0:19:401",
+          "te": "0:19:853",
+          "text": "body, "
+        },
+        {
+          "t": "0:19:853",
+          "te": "0:20:480",
+          "text": "body"
+        }
+      ]
+    },
+    {
+      "t": "0:20:942",
+      "te": "0:24:534",
+      "text": "I wanna go get outta here, I'm sick of the party, party",
+      "align": "left",
+      "track": 0,
+      "words": [
+        {
+          "t": "0:20:942",
+          "te": "0:21:070",
+          "text": "I "
+        },
+        {
+          "t": "0:21:070",
+          "te": "0:21:364",
+          "text": "wanna "
+        },
+        {
+          "t": "0:21:364",
+          "te": "0:21:870",
+          "text": "go "
+        },
+        {
+          "t": "0:21:870",
+          "te": "0:22:058",
+          "text": "get "
+        },
+        {
+          "t": "0:22:058",
+          "te": "0:22:365",
+          "text": "outta "
+        },
+        {
+          "t": "0:22:365",
+          "te": "0:22:664",
+          "text": "here, "
+        },
+        {
+          "t": "0:22:664",
+          "te": "0:22:877",
+          "text": "I'm "
+        },
+        {
+          "t": "0:22:877",
+          "te": "0:23:103",
+          "text": "sick "
+        },
+        {
+          "t": "0:23:103",
+          "te": "0:23:250",
+          "text": "of "
+        },
+        {
+          "t": "0:23:250",
+          "te": "0:23:451",
+          "text": "the "
+        },
+        {
+          "t": "0:23:451",
+          "te": "0:23:890",
+          "text": "party, "
+        },
+        {
+          "t": "0:23:890",
+          "te": "0:24:534",
+          "text": "party"
+        }
+      ]
+    },
+    {
+      "t": "0:24:971",
+      "te": "0:26:554",
+      "text": "I'd run away",
+      "align": "left",
+      "track": 0,
+      "words": [
+        {
+          "t": "0:24:971",
+          "te": "0:25:132",
+          "text": "I'd "
+        },
+        {
+          "t": "0:25:132",
+          "te": "0:25:292",
+          "text": "run "
+        },
+        {
+          "t": "0:25:292",
+          "te": "0:26:554",
+          "text": "away"
+        }
+      ]
+    },
+    {
+      "t": "0:26:994",
+      "te": "0:31:572",
+      "text": "I'd run away with you, ooh",
+      "align": "left",
+      "track": 0,
+      "words": [
+        {
+          "t": "0:26:994",
+          "te": "0:27:114",
+          "text": "I'd "
+        },
+        {
+          "t": "0:27:114",
+          "te": "0:27:288",
+          "text": "run "
+        },
+        {
+          "t": "0:27:288",
+          "te": "0:28:173",
+          "text": "away "
+        },
+        {
+          "t": "0:28:173",
+          "te": "0:28:452",
+          "text": "with "
+        },
+        {
+          "t": "0:28:452",
+          "te": "0:29:672",
+          "text": "you, "
+        },
+        {
+          "t": "0:30:005",
+          "te": "0:31:572",
+          "text": "ooh"
+        }
+      ]
+    },
+    {
+      "t": "0:33:016",
+      "te": "0:36:717",
+      "text": "This is the part you gotta say all that you're feeling, feeling",
+      "align": "left",
+      "track": 0,
+      "words": [
+        {
+          "t": "0:33:016",
+          "te": "0:33:177",
+          "text": "This "
+        },
+        {
+          "t": "0:33:177",
+          "te": "0:33:309",
+          "text": "is "
+        },
+        {
+          "t": "0:33:309",
+          "te": "0:33:512",
+          "text": "the "
+        },
+        {
+          "t": "0:33:512",
+          "te": "0:33:923",
+          "text": "part "
+        },
+        {
+          "t": "0:33:923",
+          "te": "0:34:111",
+          "text": "you "
+        },
+        {
+          "t": "0:34:111",
+          "te": "0:34:429",
+          "text": "gotta "
+        },
+        {
+          "t": "0:34:429",
+          "te": "0:34:977",
+          "text": "say "
+        },
+        {
+          "t": "0:34:977",
+          "te": "0:35:152",
+          "text": "all "
+        },
+        {
+          "t": "0:35:152",
+          "te": "0:35:283",
+          "text": "that "
+        },
+        {
+          "t": "0:35:283",
+          "te": "0:35:523",
+          "text": "you're "
+        },
+        {
+          "t": "0:35:523",
+          "te": "0:36:003",
+          "text": "feeling, "
+        },
+        {
+          "t": "0:36:003",
+          "te": "0:36:717",
+          "text": "feeling"
+        }
+      ]
+    },
+    {
+      "t": "0:37:026",
+      "te": "0:40:962",
+      "text": "Packing a bag, leaving tonight while everyone's sleeping, sleeping",
+      "align": "left",
+      "track": 0,
+      "words": [
+        {
+          "t": "0:37:026",
+          "te": "0:37:308",
+          "text": "Packing "
+        },
+        {
+          "t": "0:37:308",
+          "te": "0:37:547",
+          "text": "a "
+        },
+        {
+          "t": "0:37:547",
+          "te": "0:37:961",
+          "text": "bag, "
+        },
+        {
+          "t": "0:37:961",
+          "te": "0:38:347",
+          "text": "leaving "
+        },
+        {
+          "t": "0:38:347",
+          "te": "0:38:881",
+          "text": "tonight "
+        },
+        {
+          "t": "0:38:881",
+          "te": "0:39:081",
+          "text": "while "
+        },
+        {
+          "t": "0:39:081",
+          "te": "0:39:508",
+          "text": "everyone's "
+        },
+        {
+          "t": "0:39:508",
+          "te": "0:40:001",
+          "text": "sleeping, "
+        },
+        {
+          "t": "0:40:001",
+          "te": "0:40:962",
+          "text": "sleeping"
+        }
+      ]
+    },
+    {
+      "t": "0:41:134",
+      "te": "0:42:734",
+      "text": "Let's run away",
+      "align": "left",
+      "track": 0,
+      "words": [
+        {
+          "t": "0:41:134",
+          "te": "0:41:256",
+          "text": "Let's "
+        },
+        {
+          "t": "0:41:256",
+          "te": "0:41:442",
+          "text": "run "
+        },
+        {
+          "t": "0:41:442",
+          "te": "0:42:734",
+          "text": "away"
+        }
+      ]
+    },
+    {
+      "t": "0:43:141",
+      "te": "0:47:488",
+      "text": "I'd run away with you, ooh",
+      "align": "left",
+      "track": 0,
+      "words": [
+        {
+          "t": "0:43:141",
+          "te": "0:43:274",
+          "text": "I'd "
+        },
+        {
+          "t": "0:43:274",
+          "te": "0:43:434",
+          "text": "run "
+        },
+        {
+          "t": "0:43:434",
+          "te": "0:44:420",
+          "text": "away "
+        },
+        {
+          "t": "0:44:420",
+          "te": "0:44:661",
+          "text": "with "
+        },
+        {
+          "t": "0:44:661",
+          "te": "0:45:903",
+          "text": "you, "
+        },
+        {
+          "t": "0:46:167",
+          "te": "0:47:488",
+          "text": "ooh"
+        }
+      ]
+    },
+    {
+      "t": "0:47:421",
+      "te": "0:50:086",
+      "text": "'Cause you make me feel like",
+      "align": "left",
+      "track": 0,
+      "words": [
+        {
+          "t": "0:47:421",
+          "te": "0:47:559",
+          "text": "'Cause "
+        },
+        {
+          "t": "0:47:559",
+          "te": "0:47:866",
+          "text": "you "
+        },
+        {
+          "t": "0:47:866",
+          "te": "0:48:267",
+          "text": "make "
+        },
+        {
+          "t": "0:48:267",
+          "te": "0:48:573",
+          "text": "me "
+        },
+        {
+          "t": "0:48:573",
+          "te": "0:49:397",
+          "text": "feel "
+        },
+        {
+          "t": "0:49:397",
+          "te": "0:50:086",
+          "text": "like"
+        }
+      ]
+    },
+    {
+      "t": "0:50:627",
+      "te": "0:54:160",
+      "text": "I could be driving you all night",
+      "align": "left",
+      "track": 0,
+      "words": [
+        {
+          "t": "0:50:627",
+          "te": "0:50:954",
+          "text": "I "
+        },
+        {
+          "t": "0:50:954",
+          "te": "0:51:363",
+          "text": "could "
+        },
+        {
+          "t": "0:51:363",
+          "te": "0:51:645",
+          "text": "be "
+        },
+        {
+          "t": "0:51:645",
+          "te": "0:52:351",
+          "text": "driving "
+        },
+        {
+          "t": "0:52:351",
+          "te": "0:52:697",
+          "text": "you "
+        },
+        {
+          "t": "0:52:697",
+          "te": "0:53:471",
+          "text": "all "
+        },
+        {
+          "t": "0:53:471",
+          "te": "0:54:160",
+          "text": "night"
+        }
+      ]
+    },
+    {
+      "t": "0:54:546",
+      "te": "0:58:306",
+      "text": "And I'll find your lips in the streetlights",
+      "align": "left",
+      "track": 0,
+      "words": [
+        {
+          "t": "0:54:546",
+          "te": "0:54:691",
+          "text": "And "
+        },
+        {
+          "t": "0:54:691",
+          "te": "0:54:971",
+          "text": "I'll "
+        },
+        {
+          "t": "0:54:971",
+          "te": "0:55:304",
+          "text": "find "
+        },
+        {
+          "t": "0:55:304",
+          "te": "0:55:639",
+          "text": "your "
+        },
+        {
+          "t": "0:55:639",
+          "te": "0:55:971",
+          "text": "lips "
+        },
+        {
+          "t": "0:55:971",
+          "te": "0:56:332",
+          "text": "in "
+        },
+        {
+          "t": "0:56:332",
+          "te": "0:56:584",
+          "text": "the "
+        },
+        {
+          "t": "0:56:584",
+          "te": "0:58:306",
+          "text": "streetlights",
+          "chars": [
+            {
+              "t": "0:56:584",
+              "te": "0:57:518",
+              "text": "street"
+            },
+            {
+              "t": "0:57:518",
+              "te": "0:58:306",
+              "text": "lights"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "t": "0:58:704",
+      "te": "1:04:554",
+      "text": "I wanna be there with you, ooh",
+      "align": "left",
+      "track": 0,
+      "words": [
+        {
+          "t": "0:58:704",
+          "te": "0:59:008",
+          "text": "I "
+        },
+        {
+          "t": "0:59:008",
+          "te": "0:59:714",
+          "text": "wanna "
+        },
+        {
+          "t": "0:59:714",
+          "te": "1:00:047",
+          "text": "be "
+        },
+        {
+          "t": "1:00:047",
+          "te": "1:00:395",
+          "text": "there "
+        },
+        {
+          "t": "1:00:395",
+          "te": "1:00:715",
+          "text": "with "
+        },
+        {
+          "t": "1:00:715",
+          "te": "1:02:251",
+          "text": "you, "
+        },
+        {
+          "t": "1:02:251",
+          "te": "1:04:554",
+          "text": "ooh"
+        }
+      ]
+    },
+    {
+      "t": "1:04:772",
+      "te": "1:10:728",
+      "text": "Baby, (hey) take me to the feeling (hey)",
+      "align": "left",
+      "track": 0,
+      "words": [
+        {
+          "t": "1:04:772",
+          "te": "1:05:651",
+          "text": "Baby, "
+        },
+        {
+          "t": "1:06:303",
+          "te": "1:06:620",
+          "text": "(hey) "
+        },
+        {
+          "t": "1:06:851",
+          "te": "1:07:241",
+          "text": "take "
+        },
+        {
+          "t": "1:07:241",
+          "te": "1:07:684",
+          "text": "me "
+        },
+        {
+          "t": "1:07:803",
+          "te": "1:08:069",
+          "text": "to "
+        },
+        {
+          "t": "1:08:069",
+          "te": "1:08:580",
+          "text": "the "
+        },
+        {
+          "t": "1:08:752",
+          "te": "1:09:772",
+          "text": "feeling "
+        },
+        {
+          "t": "1:10:411",
+          "te": "1:10:728",
+          "text": "(hey)"
+        }
+      ]
+    },
+    {
+      "t": "1:10:816",
+      "te": "1:14:745",
+      "text": "I'll be your sinner in secret (hey)",
+      "align": "left",
+      "track": 0,
+      "words": [
+        {
+          "t": "1:10:816",
+          "te": "1:11:104",
+          "text": "I'll "
+        },
+        {
+          "t": "1:11:104",
+          "te": "1:11:478",
+          "text": "be "
+        },
+        {
+          "t": "1:11:478",
+          "te": "1:11:757",
+          "text": "your "
+        },
+        {
+          "t": "1:11:757",
+          "te": "1:12:517",
+          "text": "sinner "
+        },
+        {
+          "t": "1:12:517",
+          "te": "1:12:837",
+          "text": "in "
+        },
+        {
+          "t": "1:12:837",
+          "te": "1:13:881",
+          "text": "secret "
+        },
+        {
+          "t": "1:14:428",
+          "te": "1:14:745",
+          "text": "(hey)"
+        }
+      ]
+    },
+    {
+      "t": "1:14:855",
+      "te": "1:18:442",
+      "text": "When the lights go out",
+      "align": "left",
+      "track": 0,
+      "words": [
+        {
+          "t": "1:14:855",
+          "te": "1:15:133",
+          "text": "When "
+        },
+        {
+          "t": "1:15:133",
+          "te": "1:15:524",
+          "text": "the "
+        },
+        {
+          "t": "1:15:758",
+          "te": "1:16:391",
+          "text": "lights "
+        },
+        {
+          "t": "1:16:391",
+          "te": "1:16:685",
+          "text": "go "
+        },
+        {
+          "t": "1:16:685",
+          "te": "1:18:442",
+          "text": "out"
+        }
+      ]
+    },
+    {
+      "t": "1:17:590",
+      "te": "1:20:936",
+      "text": "Run away with me, run away with me",
+      "align": "left",
+      "track": 1,
+      "words": [
+        {
+          "t": "1:17:590",
+          "te": "1:17:746",
+          "text": "Run "
+        },
+        {
+          "t": "1:17:746",
+          "te": "1:18:200",
+          "text": "away "
+        },
+        {
+          "t": "1:18:200",
+          "te": "1:18:546",
+          "text": "with "
+        },
+        {
+          "t": "1:18:546",
+          "te": "1:19:156",
+          "text": "me, "
+        },
+        {
+          "t": "1:19:597",
+          "te": "1:19:833",
+          "text": "run "
+        },
+        {
+          "t": "1:19:831",
+          "te": "1:20:247",
+          "text": "away "
+        },
+        {
+          "t": "1:20:249",
+          "te": "1:20:567",
+          "text": "with "
+        },
+        {
+          "t": "1:20:569",
+          "te": "1:20:936",
+          "text": "me"
+        }
+      ]
+    },
+    {
+      "t": "1:20:936",
+      "te": "1:26:850",
+      "text": "Baby, (hey) every single minute (hey)",
+      "align": "left",
+      "track": 0,
+      "words": [
+        {
+          "t": "1:20:936",
+          "te": "1:21:961",
+          "text": "Baby, "
+        },
+        {
+          "t": "1:22:510",
+          "te": "1:22:827",
+          "text": "(hey) "
+        },
+        {
+          "t": "1:22:920",
+          "te": "1:23:665",
+          "text": "every "
+        },
+        {
+          "t": "1:23:870",
+          "te": "1:24:702",
+          "text": "single "
+        },
+        {
+          "t": "1:24:971",
+          "te": "1:26:004",
+          "text": "minute "
+        },
+        {
+          "t": "1:26:533",
+          "te": "1:26:850",
+          "text": "(hey)"
+        }
+      ]
+    },
+    {
+      "t": "1:26:962",
+      "te": "1:30:856",
+      "text": "I'll be your hero and win it (hey)",
+      "align": "left",
+      "track": 0,
+      "words": [
+        {
+          "t": "1:26:962",
+          "te": "1:27:245",
+          "text": "I'll "
+        },
+        {
+          "t": "1:27:245",
+          "te": "1:27:644",
+          "text": "be "
+        },
+        {
+          "t": "1:27:644",
+          "te": "1:27:966",
+          "text": "your "
+        },
+        {
+          "t": "1:27:966",
+          "te": "1:28:697",
+          "text": "hero "
+        },
+        {
+          "t": "1:28:697",
+          "te": "1:28:992",
+          "text": "and "
+        },
+        {
+          "t": "1:28:992",
+          "te": "1:29:337",
+          "text": "win "
+        },
+        {
+          "t": "1:29:337",
+          "te": "1:29:898",
+          "text": "it "
+        },
+        {
+          "t": "1:30:539",
+          "te": "1:30:856",
+          "text": "(hey)"
+        }
+      ]
+    },
+    {
+      "t": "1:31:007",
+      "te": "1:34:929",
+      "text": "When the lights go out",
+      "align": "left",
+      "track": 0,
+      "words": [
+        {
+          "t": "1:31:007",
+          "te": "1:31:271",
+          "text": "When "
+        },
+        {
+          "t": "1:31:271",
+          "te": "1:31:761",
+          "text": "the "
+        },
+        {
+          "t": "1:31:976",
+          "te": "1:32:497",
+          "text": "lights "
+        },
+        {
+          "t": "1:32:497",
+          "te": "1:32:807",
+          "text": "go "
+        },
+        {
+          "t": "1:32:807",
+          "te": "1:34:929",
+          "text": "out"
+        }
+      ]
+    },
+    {
+      "t": "1:33:684",
+      "te": "1:37:498",
+      "text": "Run away with me, Run away with me, ",
+      "align": "left",
+      "track": 1,
+      "words": [
+        {
+          "t": "1:33:684",
+          "te": "1:33:861",
+          "text": "Run "
+        },
+        {
+          "t": "1:33:861",
+          "te": "1:34:377",
+          "text": "away "
+        },
+        {
+          "t": "1:34:377",
+          "te": "1:34:771",
+          "text": "with "
+        },
+        {
+          "t": "1:34:771",
+          "te": "1:35:464",
+          "text": "me, "
+        },
+        {
+          "t": "1:35:778",
+          "te": "1:35:964",
+          "text": "Run "
+        },
+        {
+          "t": "1:35:964",
+          "te": "1:36:480",
+          "text": "away "
+        },
+        {
+          "t": "1:36:480",
+          "te": "1:36:874",
+          "text": "with "
+        },
+        {
+          "t": "1:36:874",
+          "te": "1:37:498",
+          "text": "me, "
+        }
+      ]
+    },
+    {
+      "t": "1:39:590",
+      "te": "1:42:713",
+      "text": "Up in the clouds, high as a kite over the city, city",
+      "align": "left",
+      "track": 0,
+      "words": [
+        {
+          "t": "1:39:590",
+          "te": "1:39:761",
+          "text": "Up "
+        },
+        {
+          "t": "1:39:761",
+          "te": "1:39:936",
+          "text": "in "
+        },
+        {
+          "t": "1:39:936",
+          "te": "1:40:122",
+          "text": "the "
+        },
+        {
+          "t": "1:40:122",
+          "te": "1:40:626",
+          "text": "clouds, "
+        },
+        {
+          "t": "1:40:628",
+          "te": "1:40:809",
+          "text": "high "
+        },
+        {
+          "t": "1:40:807",
+          "te": "1:40:966",
+          "text": "as "
+        },
+        {
+          "t": "1:40:976",
+          "te": "1:41:166",
+          "text": "a "
+        },
+        {
+          "t": "1:41:164",
+          "te": "1:41:678",
+          "text": "kite "
+        },
+        {
+          "t": "1:41:678",
+          "te": "1:41:894",
+          "text": "over "
+        },
+        {
+          "t": "1:41:893",
+          "te": "1:42:088",
+          "text": "the "
+        },
+        {
+          "t": "1:42:092",
+          "te": "1:42:572",
+          "text": "city, "
+        },
+        {
+          "t": "1:42:569",
+          "te": "1:42:713",
+          "text": "city"
+        }
+      ]
+    },
+    {
+      "t": "1:43:614",
+      "te": "1:47:438",
+      "text": "We never sleep, we never try when you are with me, with me",
+      "align": "left",
+      "track": 0,
+      "words": [
+        {
+          "t": "1:43:614",
+          "te": "1:43:768",
+          "text": "We "
+        },
+        {
+          "t": "1:43:768",
+          "te": "1:44:035",
+          "text": "never "
+        },
+        {
+          "t": "1:44:035",
+          "te": "1:44:521",
+          "text": "sleep, "
+        },
+        {
+          "t": "1:44:521",
+          "te": "1:44:716",
+          "text": "we "
+        },
+        {
+          "t": "1:44:719",
+          "te": "1:45:053",
+          "text": "never "
+        },
+        {
+          "t": "1:45:048",
+          "te": "1:45:516",
+          "text": "try "
+        },
+        {
+          "t": "1:45:516",
+          "te": "1:45:742",
+          "text": "when "
+        },
+        {
+          "t": "1:45:742",
+          "te": "1:45:902",
+          "text": "you "
+        },
+        {
+          "t": "1:45:902",
+          "te": "1:46:077",
+          "text": "are "
+        },
+        {
+          "t": "1:46:077",
+          "te": "1:46:382",
+          "text": "with "
+        },
+        {
+          "t": "1:46:382",
+          "te": "1:46:595",
+          "text": "me, "
+        },
+        {
+          "t": "1:46:597",
+          "te": "1:46:881",
+          "text": "with "
+        },
+        {
+          "t": "1:46:877",
+          "te": "1:47:438",
+          "text": "me"
+        }
+      ]
+    },
+    {
+      "t": "1:47:631",
+      "te": "1:49:081",
+      "text": "I wanna stay",
+      "align": "left",
+      "track": 0,
+      "words": [
+        {
+          "t": "1:47:631",
+          "te": "1:47:749",
+          "text": "I "
+        },
+        {
+          "t": "1:47:749",
+          "te": "1:48:088",
+          "text": "wanna "
+        },
+        {
+          "t": "1:48:088",
+          "te": "1:49:081",
+          "text": "stay"
+        }
+      ]
+    },
+    {
+      "t": "1:49:514",
+      "te": "1:53:817",
+      "text": "I wanna stay here with you, ooh",
+      "align": "left",
+      "track": 0,
+      "words": [
+        {
+          "t": "1:49:734",
+          "te": "1:49:851",
+          "text": "I "
+        },
+        {
+          "t": "1:49:851",
+          "te": "1:50:108",
+          "text": "wanna "
+        },
+        {
+          "t": "1:50:108",
+          "te": "1:50:655",
+          "text": "stay "
+        },
+        {
+          "t": "1:50:660",
+          "te": "1:50:893",
+          "text": "here "
+        },
+        {
+          "t": "1:50:893",
+          "te": "1:51:160",
+          "text": "with "
+        },
+        {
+          "t": "1:51:160",
+          "te": "1:52:495",
+          "text": "you, "
+        },
+        {
+          "t": "1:52:676",
+          "te": "1:53:817",
+          "text": "ooh"
+        }
+      ],
+      "bg": [
+        {
+          "t": "1:49:514",
+          "te": "1:53:806",
+          "text": "(Oh,Iwannastayherewithyou,ooh)",
+          "words": [
+            {
+              "t": "1:49:514",
+              "te": "1:49:780",
+              "text": "(Oh,"
+            },
+            {
+              "t": "1:49:777",
+              "te": "1:49:877",
+              "text": "I"
+            },
+            {
+              "t": "1:49:879",
+              "te": "1:50:136",
+              "text": "wanna"
+            },
+            {
+              "t": "1:50:137",
+              "te": "1:50:576",
+              "text": "stay"
+            },
+            {
+              "t": "1:50:576",
+              "te": "1:50:922",
+              "text": "here"
+            },
+            {
+              "t": "1:50:921",
+              "te": "1:51:223",
+              "text": "with"
+            },
+            {
+              "t": "1:51:223",
+              "te": "1:52:528",
+              "text": "you,"
+            },
+            {
+              "t": "1:52:665",
+              "te": "1:53:806",
+              "text": "ooh)"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "t": "1:53:971",
+      "te": "1:56:687",
+      "text": "'Cause you make me feel like",
+      "align": "left",
+      "track": 0,
+      "words": [
+        {
+          "t": "1:53:971",
+          "te": "1:54:125",
+          "text": "'Cause "
+        },
+        {
+          "t": "1:54:125",
+          "te": "1:54:404",
+          "text": "you "
+        },
+        {
+          "t": "1:54:404",
+          "te": "1:54:790",
+          "text": "make "
+        },
+        {
+          "t": "1:54:790",
+          "te": "1:55:085",
+          "text": "me "
+        },
+        {
+          "t": "1:55:085",
+          "te": "1:56:012",
+          "text": "feel "
+        },
+        {
+          "t": "1:56:012",
+          "te": "1:56:687",
+          "text": "like"
+        }
+      ]
+    },
+    {
+      "t": "1:57:208",
+      "te": "2:00:771",
+      "text": "I could be driving you all night",
+      "align": "left",
+      "track": 0,
+      "words": [
+        {
+          "t": "1:57:208",
+          "te": "1:57:512",
+          "text": "I "
+        },
+        {
+          "t": "1:57:512",
+          "te": "1:57:832",
+          "text": "could "
+        },
+        {
+          "t": "1:57:832",
+          "te": "1:58:177",
+          "text": "be "
+        },
+        {
+          "t": "1:58:177",
+          "te": "1:58:883",
+          "text": "driving "
+        },
+        {
+          "t": "1:58:883",
+          "te": "1:59:257",
+          "text": "you "
+        },
+        {
+          "t": "1:59:257",
+          "te": "2:00:018",
+          "text": "all "
+        },
+        {
+          "t": "2:00:018",
+          "te": "2:00:771",
+          "text": "night"
+        }
+      ]
+    },
+    {
+      "t": "2:01:045",
+      "te": "2:04:820",
+      "text": "And I'll find your lips in the streetlights",
+      "align": "left",
+      "track": 0,
+      "words": [
+        {
+          "t": "2:01:045",
+          "te": "2:01:190",
+          "text": "And "
+        },
+        {
+          "t": "2:01:190",
+          "te": "2:01:522",
+          "text": "I'll "
+        },
+        {
+          "t": "2:01:522",
+          "te": "2:01:898",
+          "text": "find "
+        },
+        {
+          "t": "2:01:898",
+          "te": "2:02:216",
+          "text": "your "
+        },
+        {
+          "t": "2:02:216",
+          "te": "2:02:536",
+          "text": "lips "
+        },
+        {
+          "t": "2:02:536",
+          "te": "2:02:883",
+          "text": "in "
+        },
+        {
+          "t": "2:02:883",
+          "te": "2:03:163",
+          "text": "the "
+        },
+        {
+          "t": "2:03:167",
+          "te": "2:04:820",
+          "text": "streetlights",
+          "chars": [
+            {
+              "t": "2:03:167",
+              "te": "2:04:048",
+              "text": "street"
+            },
+            {
+              "t": "2:04:048",
+              "te": "2:04:820",
+              "text": "lights"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "t": "2:05:121",
+      "te": "2:10:841",
+      "text": "And I wanna be there with you, ooh",
+      "align": "left",
+      "track": 0,
+      "words": [
+        {
+          "t": "2:05:121",
+          "te": "2:05:353",
+          "text": "And "
+        },
+        {
+          "t": "2:05:353",
+          "te": "2:05:645",
+          "text": "I "
+        },
+        {
+          "t": "2:05:645",
+          "te": "2:06:272",
+          "text": "wanna "
+        },
+        {
+          "t": "2:06:272",
+          "te": "2:06:592",
+          "text": "be "
+        },
+        {
+          "t": "2:06:592",
+          "te": "2:06:953",
+          "text": "there "
+        },
+        {
+          "t": "2:06:953",
+          "te": "2:07:273",
+          "text": "with "
+        },
+        {
+          "t": "2:07:273",
+          "te": "2:08:863",
+          "text": "you, "
+        },
+        {
+          "t": "2:08:863",
+          "te": "2:10:841",
+          "text": "ooh"
+        }
+      ]
+    },
+    {
+      "t": "2:10:841",
+      "te": "2:17:287",
+      "text": "Oh, baby, (hey) take me to the feeling (hey)",
+      "align": "left",
+      "track": 0,
+      "words": [
+        {
+          "t": "2:10:841",
+          "te": "2:11:352",
+          "text": "Oh, "
+        },
+        {
+          "t": "2:11:352",
+          "te": "2:12:545",
+          "text": "baby, "
+        },
+        {
+          "t": "2:12:919",
+          "te": "2:13:303",
+          "text": "(hey) "
+        },
+        {
+          "t": "2:13:355",
+          "te": "2:13:652",
+          "text": "take "
+        },
+        {
+          "t": "2:13:652",
+          "te": "2:14:142",
+          "text": "me "
+        },
+        {
+          "t": "2:14:292",
+          "te": "2:14:612",
+          "text": "to "
+        },
+        {
+          "t": "2:14:612",
+          "te": "2:15:134",
+          "text": "the "
+        },
+        {
+          "t": "2:15:339",
+          "te": "2:16:352",
+          "text": "feeling "
+        },
+        {
+          "t": "2:16:903",
+          "te": "2:17:287",
+          "text": "(hey)"
+        }
+      ]
+    },
+    {
+      "t": "2:17:369",
+      "te": "2:21:274",
+      "text": "I'll be your sinner in secret (hey)",
+      "align": "left",
+      "track": 0,
+      "words": [
+        {
+          "t": "2:17:369",
+          "te": "2:17:718",
+          "text": "I'll "
+        },
+        {
+          "t": "2:17:718",
+          "te": "2:18:066",
+          "text": "be "
+        },
+        {
+          "t": "2:18:066",
+          "te": "2:18:345",
+          "text": "your "
+        },
+        {
+          "t": "2:18:345",
+          "te": "2:19:051",
+          "text": "sinner "
+        },
+        {
+          "t": "2:19:051",
+          "te": "2:19:346",
+          "text": "in "
+        },
+        {
+          "t": "2:19:346",
+          "te": "2:20:478",
+          "text": "secret "
+        },
+        {
+          "t": "2:20:890",
+          "te": "2:21:274",
+          "text": "(hey)"
+        }
+      ]
+    },
+    {
+      "t": "2:21:409",
+      "te": "2:24:556",
+      "text": "When the lights go out",
+      "align": "left",
+      "track": 0,
+      "words": [
+        {
+          "t": "2:21:409",
+          "te": "2:21:726",
+          "text": "When "
+        },
+        {
+          "t": "2:21:726",
+          "te": "2:22:167",
+          "text": "the "
+        },
+        {
+          "t": "2:22:379",
+          "te": "2:22:913",
+          "text": "lights "
+        },
+        {
+          "t": "2:22:913",
+          "te": "2:23:339",
+          "text": "go "
+        },
+        {
+          "t": "2:23:339",
+          "te": "2:24:556",
+          "text": "out"
+        }
+      ]
+    },
+    {
+      "t": "2:24:156",
+      "te": "2:27:502",
+      "text": "Run away with me, run away with me",
+      "align": "left",
+      "track": 1,
+      "words": [
+        {
+          "t": "2:24:156",
+          "te": "2:24:312",
+          "text": "Run "
+        },
+        {
+          "t": "2:24:312",
+          "te": "2:24:766",
+          "text": "away "
+        },
+        {
+          "t": "2:24:766",
+          "te": "2:25:112",
+          "text": "with "
+        },
+        {
+          "t": "2:25:112",
+          "te": "2:25:722",
+          "text": "me, "
+        },
+        {
+          "t": "2:26:163",
+          "te": "2:26:399",
+          "text": "run "
+        },
+        {
+          "t": "2:26:397",
+          "te": "2:26:813",
+          "text": "away "
+        },
+        {
+          "t": "2:26:815",
+          "te": "2:27:133",
+          "text": "with "
+        },
+        {
+          "t": "2:27:135",
+          "te": "2:27:502",
+          "text": "me"
+        }
+      ]
+    },
+    {
+      "t": "2:26:947",
+      "te": "2:33:374",
+      "text": "Oh, baby, (hey) every single minute (hey)",
+      "align": "left",
+      "track": 0,
+      "words": [
+        {
+          "t": "2:26:947",
+          "te": "2:27:453",
+          "text": "Oh, "
+        },
+        {
+          "t": "2:27:453",
+          "te": "2:28:496",
+          "text": "baby, "
+        },
+        {
+          "t": "2:29:049",
+          "te": "2:29:433",
+          "text": "(hey) "
+        },
+        {
+          "t": "2:29:493",
+          "te": "2:30:247",
+          "text": "every "
+        },
+        {
+          "t": "2:30:400",
+          "te": "2:31:331",
+          "text": "single "
+        },
+        {
+          "t": "2:31:466",
+          "te": "2:32:291",
+          "text": "minute "
+        },
+        {
+          "t": "2:32:990",
+          "te": "2:33:374",
+          "text": "(hey)"
+        }
+      ],
+      "bg": [
+        {
+          "t": "2:28:877",
+          "te": "2:29:431",
+          "text": "(oh)",
+          "words": [
+            {
+              "t": "2:28:877",
+              "te": "2:29:431",
+              "text": "(oh)"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "t": "2:33:524",
+      "te": "2:37:480",
+      "text": "I'll be your hero and win it (hey)",
+      "align": "left",
+      "track": 0,
+      "words": [
+        {
+          "t": "2:33:524",
+          "te": "2:33:814",
+          "text": "I'll "
+        },
+        {
+          "t": "2:33:814",
+          "te": "2:34:134",
+          "text": "be "
+        },
+        {
+          "t": "2:34:134",
+          "te": "2:34:414",
+          "text": "your "
+        },
+        {
+          "t": "2:34:414",
+          "te": "2:35:186",
+          "text": "hero "
+        },
+        {
+          "t": "2:35:186",
+          "te": "2:35:521",
+          "text": "and "
+        },
+        {
+          "t": "2:35:521",
+          "te": "2:35:841",
+          "text": "win "
+        },
+        {
+          "t": "2:35:841",
+          "te": "2:36:532",
+          "text": "it "
+        },
+        {
+          "t": "2:37:096",
+          "te": "2:37:480",
+          "text": "(hey)"
+        }
+      ]
+    },
+    {
+      "t": "2:37:572",
+      "te": "2:41:537",
+      "text": "When the lights go out",
+      "align": "left",
+      "track": 0,
+      "words": [
+        {
+          "t": "2:37:572",
+          "te": "2:37:860",
+          "text": "When "
+        },
+        {
+          "t": "2:37:860",
+          "te": "2:38:314",
+          "text": "the "
+        },
+        {
+          "t": "2:38:541",
+          "te": "2:39:034",
+          "text": "lights "
+        },
+        {
+          "t": "2:39:034",
+          "te": "2:39:385",
+          "text": "go "
+        },
+        {
+          "t": "2:39:385",
+          "te": "2:41:537",
+          "text": "out"
+        }
+      ]
+    },
+    {
+      "t": "2:40:279",
+      "te": "2:43:625",
+      "text": "Run away with me, run away with me",
+      "align": "left",
+      "track": 1,
+      "words": [
+        {
+          "t": "2:40:279",
+          "te": "2:40:435",
+          "text": "Run "
+        },
+        {
+          "t": "2:40:435",
+          "te": "2:40:889",
+          "text": "away "
+        },
+        {
+          "t": "2:40:889",
+          "te": "2:41:235",
+          "text": "with "
+        },
+        {
+          "t": "2:41:235",
+          "te": "2:41:845",
+          "text": "me, "
+        },
+        {
+          "t": "2:42:286",
+          "te": "2:42:522",
+          "text": "run "
+        },
+        {
+          "t": "2:42:520",
+          "te": "2:42:936",
+          "text": "away "
+        },
+        {
+          "t": "2:42:938",
+          "te": "2:43:256",
+          "text": "with "
+        },
+        {
+          "t": "2:43:258",
+          "te": "2:43:625",
+          "text": "me"
+        }
+      ]
+    },
+    {
+      "t": "2:43:665",
+      "te": "2:51:813",
+      "text": "Hold on to me, I never wanna let you go, oh",
+      "align": "left",
+      "track": 0,
+      "words": [
+        {
+          "t": "2:43:665",
+          "te": "2:44:040",
+          "text": "Hold "
+        },
+        {
+          "t": "2:44:040",
+          "te": "2:44:388",
+          "text": "on "
+        },
+        {
+          "t": "2:44:388",
+          "te": "2:44:640",
+          "text": "to "
+        },
+        {
+          "t": "2:44:640",
+          "te": "2:44:899",
+          "text": "me, "
+        },
+        {
+          "t": "2:44:899",
+          "te": "2:45:473",
+          "text": "I "
+        },
+        {
+          "t": "2:45:626",
+          "te": "2:46:052",
+          "text": "never "
+        },
+        {
+          "t": "2:46:052",
+          "te": "2:46:520",
+          "text": "wanna "
+        },
+        {
+          "t": "2:46:520",
+          "te": "2:46:884",
+          "text": "let "
+        },
+        {
+          "t": "2:46:884",
+          "te": "2:47:399",
+          "text": "you "
+        },
+        {
+          "t": "2:47:399",
+          "te": "2:48:816",
+          "text": "go, "
+        },
+        {
+          "t": "2:49:211",
+          "te": "2:50:842",
+          "text": "oh"
+        }
+      ],
+      "bg": [
+        {
+          "t": "2:48:235",
+          "te": "2:51:813",
+          "text": "(Runawaywithme,runawaywithme)",
+          "words": [
+            {
+              "t": "2:48:235",
+              "te": "2:48:394",
+              "text": "(Run"
+            },
+            {
+              "t": "2:48:394",
+              "te": "2:48:871",
+              "text": "away"
+            },
+            {
+              "t": "2:48:871",
+              "te": "2:49:260",
+              "text": "with"
+            },
+            {
+              "t": "2:49:263",
+              "te": "2:49:756",
+              "text": "me,"
+            },
+            {
+              "t": "2:50:293",
+              "te": "2:50:452",
+              "text": "run"
+            },
+            {
+              "t": "2:50:452",
+              "te": "2:50:929",
+              "text": "away"
+            },
+            {
+              "t": "2:50:929",
+              "te": "2:51:318",
+              "text": "with"
+            },
+            {
+              "t": "2:51:320",
+              "te": "2:51:813",
+              "text": "me)"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "t": "2:51:669",
+      "te": "3:00:698",
+      "text": "Over the weekend, we could turn the world to gold, oh",
+      "align": "left",
+      "track": 1,
+      "words": [
+        {
+          "t": "2:51:669",
+          "te": "2:52:387",
+          "text": "Over "
+        },
+        {
+          "t": "2:52:387",
+          "te": "2:52:653",
+          "text": "the "
+        },
+        {
+          "t": "2:52:653",
+          "te": "2:53:520",
+          "text": "weekend, "
+        },
+        {
+          "t": "2:53:682",
+          "te": "2:53:963",
+          "text": "we "
+        },
+        {
+          "t": "2:53:963",
+          "te": "2:54:204",
+          "text": "could "
+        },
+        {
+          "t": "2:54:204",
+          "te": "2:54:474",
+          "text": "turn "
+        },
+        {
+          "t": "2:54:475",
+          "te": "2:54:712",
+          "text": "the "
+        },
+        {
+          "t": "2:54:715",
+          "te": "2:55:011",
+          "text": "world "
+        },
+        {
+          "t": "2:55:011",
+          "te": "2:55:479",
+          "text": "to "
+        },
+        {
+          "t": "2:55:479",
+          "te": "2:56:705",
+          "text": "gold, "
+        },
+        {
+          "t": "2:57:224",
+          "te": "3:00:698",
+          "text": "oh"
+        }
+      ],
+      "bg": [
+        {
+          "t": "2:56:440",
+          "te": "3:00:018",
+          "text": "(Run away with me, run away with me)",
+          "words": [
+            {
+              "t": "2:56:440",
+              "te": "2:56:599",
+              "text": "(Run"
+            },
+            {
+              "t": "2:56:599",
+              "te": "2:57:076",
+              "text": "away"
+            },
+            {
+              "t": "2:57:076",
+              "te": "2:57:465",
+              "text": "with"
+            },
+            {
+              "t": "2:57:468",
+              "te": "2:57:961",
+              "text": "me,"
+            },
+            {
+              "t": "2:58:498",
+              "te": "2:58:657",
+              "text": "run"
+            },
+            {
+              "t": "2:58:657",
+              "te": "2:59:134",
+              "text": "away"
+            },
+            {
+              "t": "2:59:134",
+              "te": "2:59:523",
+              "text": "with"
+            },
+            {
+              "t": "2:59:525",
+              "te": "3:00:018",
+              "text": "me)"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "t": "3:01:899",
+      "te": "3:08:252",
+      "text": "We could turn the world to gold, oh",
+      "align": "left",
+      "track": 0,
+      "words": [
+        {
+          "t": "3:01:899",
+          "te": "3:02:004",
+          "text": "We "
+        },
+        {
+          "t": "3:02:004",
+          "te": "3:02:258",
+          "text": "could "
+        },
+        {
+          "t": "3:02:258",
+          "te": "3:02:497",
+          "text": "turn "
+        },
+        {
+          "t": "3:02:497",
+          "te": "3:02:737",
+          "text": "the "
+        },
+        {
+          "t": "3:02:737",
+          "te": "3:03:044",
+          "text": "world "
+        },
+        {
+          "t": "3:03:044",
+          "te": "3:03:515",
+          "text": "to "
+        },
+        {
+          "t": "3:03:515",
+          "te": "3:05:247",
+          "text": "gold, "
+        },
+        {
+          "t": "3:06:312",
+          "te": "3:08:252",
+          "text": "oh"
+        }
+      ]
+    },
+    {
+      "t": "3:07:801",
+      "te": "3:12:900",
+      "text": "Over the weekend, we could turn the world to gold",
+      "align": "left",
+      "track": 1,
+      "words": [
+        {
+          "t": "3:07:801",
+          "te": "3:08:544",
+          "text": "Over "
+        },
+        {
+          "t": "3:08:544",
+          "te": "3:08:823",
+          "text": "the "
+        },
+        {
+          "t": "3:08:823",
+          "te": "3:09:643",
+          "text": "weekend, "
+        },
+        {
+          "t": "3:09:837",
+          "te": "3:10:116",
+          "text": "we "
+        },
+        {
+          "t": "3:10:116",
+          "te": "3:10:342",
+          "text": "could "
+        },
+        {
+          "t": "3:10:342",
+          "te": "3:10:596",
+          "text": "turn "
+        },
+        {
+          "t": "3:10:600",
+          "te": "3:10:837",
+          "text": "the ",
+          "chars": [
+            {
+              "t": "3:10:600",
+              "te": "3:10:664",
+              "text": "t"
+            },
+            {
+              "t": "3:10:664",
+              "te": "3:10:728",
+              "text": "h"
+            },
+            {
+              "t": "3:10:728",
+              "te": "3:10:815",
+              "text": "e"
+            },
+            {
+              "t": "3:10:815",
+              "te": "3:10:837",
+              "text": " "
+            }
+          ]
+        },
+        {
+          "t": "3:10:837",
+          "te": "3:11:101",
+          "text": "world "
+        },
+        {
+          "t": "3:11:101",
+          "te": "3:11:634",
+          "text": "to "
+        },
+        {
+          "t": "3:11:634",
+          "te": "3:12:900",
+          "text": "gold"
+        }
+      ]
+    },
+    {
+      "t": "3:13:321",
+      "te": "3:17:952",
+      "text": "Oh, oh",
+      "align": "left",
+      "track": 0,
+      "words": [
+        {
+          "t": "3:13:321",
+          "te": "3:17:949",
+          "text": "Oh, ",
+          "chars": [
+            {
+              "t": "3:13:321",
+              "te": "3:15:212",
+              "text": "O"
+            },
+            {
+              "t": "3:15:212",
+              "te": "3:17:140",
+              "text": "h"
+            },
+            {
+              "t": "3:17:140",
+              "te": "3:17:511",
+              "text": ","
+            },
+            {
+              "t": "3:17:511",
+              "te": "3:17:949",
+              "text": " "
+            }
+          ]
+        },
+        {
+          "t": "3:15:331",
+          "te": "3:17:952",
+          "text": "oh",
+          "row": 1
+        }
+      ]
+    },
+    {
+      "t": "3:17:137",
+      "te": "3:26:536",
+      "text": "Oh, my baby, (hey) take me to the feeling (hey)",
+      "align": "left",
+      "track": 1,
+      "words": [
+        {
+          "t": "3:17:137",
+          "te": "3:17:621",
+          "text": "Oh, "
+        },
+        {
+          "t": "3:17:621",
+          "te": "3:17:913",
+          "text": "my "
+        },
+        {
+          "t": "3:17:913",
+          "te": "3:18:843",
+          "text": "baby, "
+        },
+        {
+          "t": "3:19:478",
+          "te": "3:19:819",
+          "text": "(hey) "
+        },
+        {
+          "t": "3:19:902",
+          "te": "3:20:165",
+          "text": "take "
+        },
+        {
+          "t": "3:20:165",
+          "te": "3:20:642",
+          "text": "me "
+        },
+        {
+          "t": "3:20:846",
+          "te": "3:21:153",
+          "text": "to "
+        },
+        {
+          "t": "3:21:153",
+          "te": "3:21:607",
+          "text": "the "
+        },
+        {
+          "t": "3:21:845",
+          "te": "3:22:902",
+          "text": "feeling "
+        },
+        {
+          "t": "3:23:513",
+          "te": "3:23:898",
+          "text": "(hey)"
+        }
+      ],
+      "bg": [
+        {
+          "t": "3:17:972",
+          "te": "3:26:536",
+          "text": "(baby) (Take me to, Take me to, it, yeah)",
+          "words": [
+            {
+              "t": "3:17:972",
+              "te": "3:20:300",
+              "text": "(baby)",
+              "chars": [
+                {
+                  "t": "3:17:972",
+                  "te": "3:18:099",
+                  "text": "("
+                },
+                {
+                  "t": "3:18:099",
+                  "te": "3:18:271",
+                  "text": "b"
+                },
+                {
+                  "t": "3:18:271",
+                  "te": "3:18:480",
+                  "text": "a"
+                },
+                {
+                  "t": "3:18:480",
+                  "te": "3:18:882",
+                  "text": "b"
+                },
+                {
+                  "t": "3:18:882",
+                  "te": "3:19:951",
+                  "text": "y"
+                },
+                {
+                  "t": "3:19:951",
+                  "te": "3:20:300",
+                  "text": ")"
+                }
+              ]
+            },
+            {
+              "t": "3:22:226",
+              "te": "3:22:543",
+              "text": "(Take"
+            },
+            {
+              "t": "3:22:547",
+              "te": "3:22:861",
+              "text": "me"
+            },
+            {
+              "t": "3:22:863",
+              "te": "3:23:276",
+              "text": "to,"
+            },
+            {
+              "t": "3:23:278",
+              "te": "3:23:595",
+              "text": "Take"
+            },
+            {
+              "t": "3:23:599",
+              "te": "3:23:913",
+              "text": "me"
+            },
+            {
+              "t": "3:23:915",
+              "te": "3:24:352",
+              "text": "to,"
+            },
+            {
+              "t": "3:24:348",
+              "te": "3:25:343",
+              "text": "it,"
+            },
+            {
+              "t": "3:25:343",
+              "te": "3:26:536",
+              "text": "yeah)"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "t": "3:23:959",
+      "te": "3:26:959",
+      "text": "I'll be your sinner in secret",
+      "align": "left",
+      "track": 0,
+      "words": [
+        {
+          "t": "3:23:959",
+          "te": "3:24:263",
+          "text": "I'll "
+        },
+        {
+          "t": "3:24:263",
+          "te": "3:24:570",
+          "text": "be "
+        },
+        {
+          "t": "3:24:570",
+          "te": "3:24:864",
+          "text": "your "
+        },
+        {
+          "t": "3:24:864",
+          "te": "3:25:637",
+          "text": "sinner "
+        },
+        {
+          "t": "3:25:637",
+          "te": "3:25:944",
+          "text": "in "
+        },
+        {
+          "t": "3:25:944",
+          "te": "3:26:959",
+          "text": "secret"
+        }
+      ]
+    },
+    {
+      "t": "3:27:553",
+      "te": "3:34:262",
+      "text": "When the lights go out ",
+      "align": "left",
+      "track": 0,
+      "words": [
+        {
+          "t": "3:28:015",
+          "te": "3:28:302",
+          "text": "When "
+        },
+        {
+          "t": "3:28:302",
+          "te": "3:28:729",
+          "text": "the "
+        },
+        {
+          "t": "3:28:955",
+          "te": "3:29:463",
+          "text": "lights "
+        },
+        {
+          "t": "3:29:463",
+          "te": "3:29:890",
+          "text": "go "
+        },
+        {
+          "t": "3:29:890",
+          "te": "3:31:813",
+          "text": "out "
+        }
+      ],
+      "bg": [
+        {
+          "t": "3:27:553",
+          "te": "3:34:262",
+          "text": "(Oh when the) (Run away with me, run away with me)",
+          "words": [
+            {
+              "t": "3:27:553",
+              "te": "3:28:016",
+              "text": "(Oh"
+            },
+            {
+              "t": "3:28:053",
+              "te": "3:28:404",
+              "text": "when"
+            },
+            {
+              "t": "3:28:538",
+              "te": "3:28:871",
+              "text": "the)"
+            },
+            {
+              "t": "3:30:683",
+              "te": "3:30:842",
+              "text": "(Run"
+            },
+            {
+              "t": "3:30:842",
+              "te": "3:31:319",
+              "text": "away"
+            },
+            {
+              "t": "3:31:319",
+              "te": "3:31:708",
+              "text": "with"
+            },
+            {
+              "t": "3:31:712",
+              "te": "3:32:205",
+              "text": "me,"
+            },
+            {
+              "t": "3:32:734",
+              "te": "3:32:901",
+              "text": "run"
+            },
+            {
+              "t": "3:32:900",
+              "te": "3:33:377",
+              "text": "away"
+            },
+            {
+              "t": "3:33:377",
+              "te": "3:33:766",
+              "text": "with"
+            },
+            {
+              "t": "3:33:769",
+              "te": "3:34:262",
+              "text": "me)"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "t": "3:31:828",
+      "te": "3:39:787",
+      "text": "Just run away with me yeah, yeah, yeah, yeah,",
+      "align": "left",
+      "track": 1,
+      "words": [
+        {
+          "t": "3:31:828",
+          "te": "3:32:021",
+          "text": "Just ",
+          "chars": [
+            {
+              "t": "3:31:828",
+              "te": "3:31:869",
+              "text": "J"
+            },
+            {
+              "t": "3:31:869",
+              "te": "3:31:925",
+              "text": "u"
+            },
+            {
+              "t": "3:31:925",
+              "te": "3:31:966",
+              "text": "s"
+            },
+            {
+              "t": "3:31:966",
+              "te": "3:32:007",
+              "text": "t"
+            },
+            {
+              "t": "3:32:007",
+              "te": "3:32:021",
+              "text": " "
+            }
+          ]
+        },
+        {
+          "t": "3:32:061",
+          "te": "3:32:471",
+          "text": "run "
+        },
+        {
+          "t": "3:32:590",
+          "te": "3:33:607",
+          "text": "away ",
+          "chars": [
+            {
+              "t": "3:32:590",
+              "te": "3:33:090",
+              "text": "a"
+            },
+            {
+              "t": "3:33:090",
+              "te": "3:33:241",
+              "text": "w"
+            },
+            {
+              "t": "3:33:241",
+              "te": "3:33:379",
+              "text": "a"
+            },
+            {
+              "t": "3:33:379",
+              "te": "3:33:544",
+              "text": "y"
+            },
+            {
+              "t": "3:33:544",
+              "te": "3:33:607",
+              "text": " "
+            }
+          ]
+        },
+        {
+          "t": "3:33:607",
+          "te": "3:33:873",
+          "text": "with "
+        },
+        {
+          "t": "3:33:873",
+          "te": "3:35:586",
+          "text": "me "
+        },
+        {
+          "t": "3:35:586",
+          "te": "3:36:037",
+          "text": "yeah, "
+        },
+        {
+          "t": "3:36:037",
+          "te": "3:37:701",
+          "text": "yeah, "
+        },
+        {
+          "t": "3:37:701",
+          "te": "3:38:063",
+          "text": "yeah, "
+        },
+        {
+          "t": "3:38:065",
+          "te": "3:39:787",
+          "text": "yeah,"
+        }
+      ]
+    },
+    {
+      "t": "3:34:028",
+      "te": "3:39:912",
+      "text": "Baby, (hey) every single minute (hey)",
+      "align": "left",
+      "track": 0,
+      "words": [
+        {
+          "t": "3:34:028",
+          "te": "3:35:031",
+          "text": "Baby, "
+        },
+        {
+          "t": "3:35:613",
+          "te": "3:35:997",
+          "text": "(hey) "
+        },
+        {
+          "t": "3:36:053",
+          "te": "3:36:774",
+          "text": "every "
+        },
+        {
+          "t": "3:36:983",
+          "te": "3:37:866",
+          "text": "single "
+        },
+        {
+          "t": "3:38:022",
+          "te": "3:39:062",
+          "text": "minute "
+        },
+        {
+          "t": "3:39:528",
+          "te": "3:39:912",
+          "text": "(hey)"
+        }
+      ]
+    },
+    {
+      "t": "3:40:068",
+      "te": "3:44:092",
+      "text": "I'll be your hero and win it (hey)",
+      "align": "left",
+      "track": 0,
+      "words": [
+        {
+          "t": "3:40:068",
+          "te": "3:40:421",
+          "text": "I'll "
+        },
+        {
+          "t": "3:40:421",
+          "te": "3:40:728",
+          "text": "be "
+        },
+        {
+          "t": "3:40:728",
+          "te": "3:41:048",
+          "text": "your "
+        },
+        {
+          "t": "3:41:048",
+          "te": "3:41:754",
+          "text": "hero "
+        },
+        {
+          "t": "3:41:754",
+          "te": "3:42:074",
+          "text": "and "
+        },
+        {
+          "t": "3:42:074",
+          "te": "3:42:394",
+          "text": "win "
+        },
+        {
+          "t": "3:42:394",
+          "te": "3:43:111",
+          "text": "it "
+        },
+        {
+          "t": "3:43:707",
+          "te": "3:44:092",
+          "text": "(hey)"
+        }
+      ]
+    },
+    {
+      "t": "3:44:116",
+      "te": "3:50:632",
+      "text": "When the lights go out",
+      "align": "left",
+      "track": 0,
+      "words": [
+        {
+          "t": "3:44:116",
+          "te": "3:44:412",
+          "text": "When ",
+          "chars": [
+            {
+              "t": "3:44:116",
+              "te": "3:44:179",
+              "text": "W"
+            },
+            {
+              "t": "3:44:179",
+              "te": "3:44:242",
+              "text": "h"
+            },
+            {
+              "t": "3:44:242",
+              "te": "3:44:327",
+              "text": "e"
+            },
+            {
+              "t": "3:44:327",
+              "te": "3:44:390",
+              "text": "n"
+            },
+            {
+              "t": "3:44:390",
+              "te": "3:44:412",
+              "text": " "
+            }
+          ]
+        },
+        {
+          "t": "3:44:412",
+          "te": "3:44:812",
+          "text": "the "
+        },
+        {
+          "t": "3:45:026",
+          "te": "3:45:585",
+          "text": "lights ",
+          "chars": [
+            {
+              "t": "3:45:026",
+              "te": "3:45:109",
+              "text": "l"
+            },
+            {
+              "t": "3:45:109",
+              "te": "3:45:222",
+              "text": "i"
+            },
+            {
+              "t": "3:45:222",
+              "te": "3:45:306",
+              "text": "g"
+            },
+            {
+              "t": "3:45:306",
+              "te": "3:45:389",
+              "text": "h"
+            },
+            {
+              "t": "3:45:389",
+              "te": "3:45:472",
+              "text": "t"
+            },
+            {
+              "t": "3:45:472",
+              "te": "3:45:556",
+              "text": "s"
+            },
+            {
+              "t": "3:45:556",
+              "te": "3:45:585",
+              "text": " "
+            }
+          ]
+        },
+        {
+          "t": "3:45:585",
+          "te": "3:46:012",
+          "text": "go ",
+          "chars": [
+            {
+              "t": "3:45:585",
+              "te": "3:45:743",
+              "text": "g"
+            },
+            {
+              "t": "3:45:743",
+              "te": "3:45:957",
+              "text": "o"
+            },
+            {
+              "t": "3:45:957",
+              "te": "3:46:012",
+              "text": " "
+            }
+          ]
+        },
+        {
+          "t": "3:46:012",
+          "te": "3:46:966",
+          "text": "out",
+          "chars": [
+            {
+              "t": "3:46:012",
+              "te": "3:46:360",
+              "text": "o"
+            },
+            {
+              "t": "3:46:360",
+              "te": "3:46:708",
+              "text": "u"
+            },
+            {
+              "t": "3:46:708",
+              "te": "3:46:966",
+              "text": "t"
+            }
+          ]
+        }
+      ],
+      "bg": [
+        {
+          "t": "3:46:825",
+          "te": "3:50:632",
+          "text": "(Run away with me, run away with me)",
+          "words": [
+            {
+              "t": "3:46:825",
+              "te": "3:46:996",
+              "text": "(Run"
+            },
+            {
+              "t": "3:46:993",
+              "te": "3:47:499",
+              "text": "away"
+            },
+            {
+              "t": "3:47:499",
+              "te": "3:47:806",
+              "text": "with"
+            },
+            {
+              "t": "3:47:806",
+              "te": "3:48:382",
+              "text": "me,"
+            },
+            {
+              "t": "3:48:845",
+              "te": "3:49:005",
+              "text": "run"
+            },
+            {
+              "t": "3:49:001",
+              "te": "3:49:507",
+              "text": "away"
+            },
+            {
+              "t": "3:49:507",
+              "te": "3:49:853",
+              "text": "with"
+            },
+            {
+              "t": "3:49:852",
+              "te": "3:50:632",
+              "text": "me)"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "t": "3:54:875",
+      "te": "3:58:428",
+      "text": "Run away with me, run away with me",
+      "align": "left",
+      "track": 0,
+      "words": [
+        {
+          "t": "3:54:875",
+          "te": "3:55:048",
+          "text": "Run "
+        },
+        {
+          "t": "3:55:048",
+          "te": "3:55:541",
+          "text": "away "
+        },
+        {
+          "t": "3:55:541",
+          "te": "3:55:861",
+          "text": "with "
+        },
+        {
+          "t": "3:55:861",
+          "te": "3:56:473",
+          "text": "me, "
+        },
+        {
+          "t": "3:56:861",
+          "te": "3:57:034",
+          "text": "run "
+        },
+        {
+          "t": "3:57:041",
+          "te": "3:57:534",
+          "text": "away "
+        },
+        {
+          "t": "3:57:534",
+          "te": "3:57:873",
+          "text": "with "
+        },
+        {
+          "t": "3:57:875",
+          "te": "3:58:428",
+          "text": "me"
+        }
+      ]
+    },
+    {
+      "t": "4:02:951",
+      "te": "4:06:605",
+      "text": "Run away with me, run away with me",
+      "align": "left",
+      "track": 0,
+      "words": [
+        {
+          "t": "4:02:951",
+          "te": "4:03:122",
+          "text": "Run "
+        },
+        {
+          "t": "4:03:122",
+          "te": "4:03:598",
+          "text": "away "
+        },
+        {
+          "t": "4:03:598",
+          "te": "4:03:918",
+          "text": "with "
+        },
+        {
+          "t": "4:03:918",
+          "te": "4:04:496",
+          "text": "me, "
+        },
+        {
+          "t": "4:04:997",
+          "te": "4:05:170",
+          "text": "run "
+        },
+        {
+          "t": "4:05:178",
+          "te": "4:05:671",
+          "text": "away "
+        },
+        {
+          "t": "4:05:671",
+          "te": "4:06:009",
+          "text": "with "
+        },
+        {
+          "t": "4:06:011",
+          "te": "4:06:605",
+          "text": "me"
+        }
+      ]
     }
   ]
 },
