@@ -60,7 +60,7 @@
         id="global-search-input"
         class="topbar-search-input"
         type="search"
-        placeholder="Spiele & Songs suchen…"
+        placeholder="Albums & Songs suchen…"
         autocomplete="off"
         spellcheck="false"
       >
@@ -634,6 +634,31 @@
         <input id="setting-rich-as-standard" class="settings-toggle" type="checkbox">
       </label>
 
+              <label class="settings-row" for="setting-queue-no-dupes">
+          <div class="settings-row-text">
+            <span class="settings-label">Keine Duplikate in der Queue</span>
+            <span class="settings-hint">Bereits vorhandene Songs werden an die neue Stelle verschoben statt doppelt eingefügt</span>
+          </div>
+          <input id="setting-queue-no-dupes" class="settings-toggle" type="checkbox">
+        </label>
+
+        <div class="settings-row">
+          <div class="settings-row-text">
+            <span class="settings-label">Queue-Einfügen</span>
+            <span class="settings-hint">Wo ausgeschnittene Songs eingefügt werden</span>
+          </div>
+                    <div class="custom-select" id="setting-queue-paste-wrap" style="width:136px">
+            <button type="button" class="custom-select-btn" id="setting-queue-paste-btn" aria-haspopup="listbox" aria-expanded="false">
+              <span class="custom-select-btn-inner"><span id="setting-queue-paste-label">Danach</span><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true" style="flex-shrink:0"><path d="M19 3h-4.18C14.4 1.84 13.3 1 12 1s-2.4.84-2.82 2H5c-1.1 0-2 .9-2 2v15c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-7 0c.55 0 1 .45 1 1s-.45 1-1 1-1-.45-1-1 .45-1 1-1zm7 17H5V5h2v3h10V5h2v15z"/><path id="setting-queue-paste-arrow" d="M11 9.25h2v5.67l1.8-1.8 1.4 1.42-4.2 4.21-4.2-4.21 1.4-1.42 1.8 1.8z"/></svg></span>
+              <svg class="custom-select-chevron" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+            </button>
+            <ul class="custom-select-menu hidden" id="setting-queue-paste-panel" role="listbox">
+              <li role="option" data-value="after" aria-selected="true">Danach<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true" style="flex-shrink:0"><path d="M19 3h-4.18C14.4 1.84 13.3 1 12 1s-2.4.84-2.82 2H5c-1.1 0-2 .9-2 2v15c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-7 0c.55 0 1 .45 1 1s-.45 1-1 1-1-.45-1-1 .45-1 1-1zm7 17H5V5h2v3h10V5h2v15z"/><path d="M11 9.25h2v5.67l1.8-1.8 1.4 1.42-4.2 4.21-4.2-4.21 1.4-1.42 1.8 1.8z"/></svg></li>
+              <li role="option" data-value="before">Davor<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true" style="flex-shrink:0"><path d="M19 3h-4.18C14.4 1.84 13.3 1 12 1s-2.4.84-2.82 2H5c-1.1 0-2 .9-2 2v15c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-7 0c.55 0 1 .45 1 1s-.45 1-1 1-1-.45-1-1 .45-1 1-1zm7 17H5V5h2v3h10V5h2v15z"/><path d="M11 18.75h2v-5.67l1.8 1.8 1.4-1.42L12 9.25l-4.2 4.21 1.4 1.42 1.8-1.8z"/></svg></li>
+            </ul>
+          </div>
+        </div>
+
       </div>
 
       <div class="settings-section">
@@ -803,7 +828,7 @@
         </div>
 
         <!-- Top game -->
-        <div class="profile-entity">
+        <div class="profile-entity" id="profile-top-game-row" role="button" tabindex="0" style="cursor:pointer">
           <div class="profile-entity-left">
             <span class="profile-stat-icon" aria-hidden="true">
               <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true">
@@ -822,7 +847,7 @@
         </div>
 
         <!-- Top playlist -->
-        <div class="profile-entity">
+        <div class="profile-entity" id="profile-top-pl-row" role="button" tabindex="0" style="cursor:pointer">
           <div class="profile-entity-left">
             <span class="profile-stat-icon" aria-hidden="true">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M15 6H3v2h12V6zm0 4H3v2h12v-2zM3 16h8v-2H3v2zM17 6v8.18c-.31-.11-.65-.18-1-.18-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3V8h3V6h-5z"/></svg>
@@ -949,6 +974,18 @@
       <svg class="menu-icon" viewBox="0 0 24 24" fill="currentColor"><path d="M14 10H2v2h12v-2zm0-4H2v2h12V6zM2 16h8v-2H2v2zm19.5-4.5L23 13l-6.99 7-4.51-4.5L13 14l3.01 3 5.49-5.5z"/></svg>
       Ans Ende der Queue
     </button>
+    <button data-action="play-now" type="button" class="hidden">
+      <svg class="menu-icon" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+      Song Abspielen
+    </button>
+    <button data-action="play-all" type="button" class="ctx-album-or-playlist hidden">
+      <svg class="menu-icon" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+      Alles abspielen
+    </button>
+    <button data-action="shuffle-all" type="button" class="ctx-album-or-playlist hidden">
+      <svg class="menu-icon" viewBox="0 0 24 24" fill="currentColor"><path d="M10.59 9.17L5.41 4 4 5.41l5.17 5.17 1.42-1.41zM14.5 4l2.04 2.04L4 18.59 5.41 20 17.96 7.46 20 9.5V4h-5.5zm.33 9.41l-1.41 1.41 3.13 3.13L14.5 20H20v-5.5l-2.04 2.04-3.13-3.13z"/></svg>
+      Alles Shufflen
+    </button>
     <button data-action="add-to-playlist" type="button" class="ctx-track-only">
       <svg class="menu-icon" viewBox="0 0 24 24" fill="currentColor"><path d="M14 10H2v2h12v-2zm0-4H2v2h12V6zM2 16h8v-2H2v2zm17-2v-3h-3v-2h3V6h2v3h3v2h-3v3h-2z"/></svg>
       Zur Playlist hinzufügen
@@ -958,7 +995,7 @@
     <!-- simple disc / album icon -->
       <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 14.5c-2.49 0-4.5-2.01-4.5-4.5S9.51 7.5 12 7.5s4.5 2.01 4.5 4.5-2.01 4.5-4.5 4.5zm0-5.5c-.55 0-1 .45-1 1s.45 1 1 1 1-.45 1-1-.45-1-1-1z"/>
     </svg>
-      Spiel Album öffnen
+      Song Album öffnen
   </button>
     <button data-action="copy-song-link" type="button" class="ctx-track-only">
       <svg class="menu-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
@@ -1006,6 +1043,30 @@
       <svg class="menu-icon" viewBox="0 0 24 24" fill="currentColor"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>
       Aus Playlist entfernen
     </button>
+    <button data-action="queue-cut" type="button" class="ctx-queue-only hidden">
+      <svg class="menu-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <path d="M9.64 7.64c.23-.5.36-1.05.36-1.64 0-2.21-1.79-4-4-4S2 3.79 2 6s1.79 4 4 4c.59 0 1.14-.13 1.64-.36L10 12l-2.36 2.36C7.14 14.13 6.59 14 6 14c-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4c0-.59-.13-1.14-.36-1.64L12 14l7 7h3v-1L9.64 7.64zM6 8c-1.1 0-2-.89-2-2s.9-2 2-2 2 .89 2 2-.9 2-2 2zm0 12c-1.1 0-2-.89-2-2s.9-2 2-2 2 .89 2 2-.9 2-2 2zm6-7.5c-.28 0-.5-.22-.5-.5s.22-.5.5-.5.5.22.5.5-.22.5-.5.5zM19 3l-6 6 2 2 7-7V3z"/>
+      </svg>
+      <span class="ctx-queue-cut-label">Song ausschneiden</span>
+    </button>
+    <button data-action="queue-paste" type="button" class="ctx-queue-only hidden">
+      <svg class="menu-icon ctx-paste-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M19 3h-4.18C14.4 1.84 13.3 1 12 1s-2.4.84-2.82 2H5c-1.1 0-2 .9-2 2v15c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-7 0c.55 0 1 .45 1 1s-.45 1-1 1-1-.45-1-1 .45-1 1-1zm7 17H5V5h2v3h10V5h2v15z"/>
+          <path class="ctx-paste-arrow-path" d="M11 9.25h2v5.67l1.8-1.8 1.4 1.42-4.2 4.21-4.2-4.21 1.4-1.42 1.8 1.8z"/>
+      </svg>
+      <span class="ctx-queue-paste-label">Song einfügen</span>
+    </button>
+    <button data-action="open-playlist" type="button" class="ctx-open-pl-only hidden">
+      <svg class="menu-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <path d="M15 6H3v2h12V6zm0 4H3v2h12v-2zM3 16h8v-2H3v2zM17 6v8.18c-.31-.11-.65-.18-1-.18-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3V8h3V6h-5z"/>
+      </svg>
+      Playlist öffnen
+    </button>
+    <button data-action="open-album-entity" type="button" class="ctx-open-album-only hidden">
+      <svg class="menu-icon" viewBox="0 0 24 24" fill="currentColor" width="20" height="20" aria-hidden="true">
+        <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 14.5c-2.49 0-4.5-2.01-4.5-4.5S9.51 7.5 12 7.5s4.5 2.01 4.5 4.5-2.01 4.5-4.5 4.5zm0-5.5c-.55 0-1 .45-1 1s.45 1 1 1 1-.45 1-1-.45-1-1-1z"/>
+      </svg>
+      Album öffnen
     <button data-action="delete-playlist" type="button" class="ctx-playlist-only hidden" style="color:#ff6b6b">
       <svg class="menu-icon" viewBox="0 0 24 24" fill="currentColor"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>
       Playlist löschen
