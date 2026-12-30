@@ -12,7 +12,7 @@
   "tracks": [
       {
         "id": "gta6-flower-in-a-hurricane",
-        "title": "Flower In A Hurricane (ft Tame Impala, SZA, King Gizzard & the Lizard Wizard)",
+        "title": "Flower In A Hurricane (ft. Tame Impala, SZA, King Gizzard & the Lizard Wizard)",
         "file": "Assets/Games/GTA6/Tracks/Flower In A Hurricane (ft Tame Impala, SZA, King Gizzard & the Lizard Wizard).opus",
         "fileIos": "Assets/Games/GTA6/Tracks/Flower In A Hurricane (ft Tame Impala, SZA, King Gizzard & the Lizard Wizard).m4a",
         "xLoops": false,
@@ -20,7 +20,7 @@
       },
       {
         "id": "gta6-blood-in-your-eyes",
-        "title": "Blood In Your Eyes (ft Tove Lo)",
+        "title": "Blood In Your Eyes (ft. Tove Lo)",
         "file": "Assets/Games/GTA6/Tracks/Blood In Your Eyes.opus",
         "fileIos": "Assets/Games/GTA6/Tracks/Blood In Your Eyes.m4a",
         "xLoops": false,
@@ -28,7 +28,7 @@
       },
       {
         "id": "gta6-go-easy",
-        "title": "Go Easy (ft Dua Lipa)",
+        "title": "Go Easy (ft. Dua Lipa)",
         "file": "Assets/Games/GTA6/Tracks/Go Easy.opus",
         "fileIos": "Assets/Games/GTA6/Tracks/Go Easy.m4a",
         "xLoops": false,
@@ -36,7 +36,7 @@
       },
       {
         "id": "gta6-burn-this-shit-down",
-        "title": "Burn This Shit Down (ft Travis Scott)",
+        "title": "Burn This Shit Down (ft. Travis Scott)",
         "file": "Assets/Games/GTA6/Tracks/Burn This Shit Down.opus",
         "fileIos": "Assets/Games/GTA6/Tracks/Burn This Shit Down.m4a",
         "xLoops": false,
@@ -44,11 +44,19 @@
       },
       {
         "id": "gta6-my-only-vice",
-        "title": "My Only Vice (feat. The Weeknd)",
+        "title": "My Only Vice (ft. The Weeknd)",
         "file": "Assets/Games/GTA6/Tracks/My Only Vice (feat. The Weeknd).opus",
         "fileIos": "Assets/Games/GTA6/Tracks/My Only Vice (feat. The Weeknd).m4a",
         "xLoops": false,
         "duration": 299.904
+      },
+      {
+        "id": "gta6-the-nights-coming",
+        "title": "The Night's Coming (ft. Djo)",
+        "file": "Assets/Games/GTA6/Tracks/The Night's Coming (feat. Djo).opus",
+        "fileIos": "Assets/Games/GTA6/Tracks/The Night's Coming (feat. Djo).m4a",
+        "xLoops": false,
+        "duration": 258.701
       }
     ]
   },
