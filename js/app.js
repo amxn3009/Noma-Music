@@ -203,27 +203,41 @@ function applySyncedSettings(remoteSettings) {
 }
 
 function mergeListenStats(local, remote) {
+  const cleared = { ...(local?.cleared || {}) };
+  for (const [k, v] of Object.entries(remote?.cleared || {})) {
+    cleared[k] = Math.max(Number(cleared[k]) || 0, Number(v) || 0);
+  }
+  const removed = { ...(local?.removed || {}) };
+  for (const [k, v] of Object.entries(remote?.removed || {})) {
+    if (!removed[k] || (Number(v.sec) || 0) > (Number(removed[k].sec) || 0)) removed[k] = v;
+  }
   const out = {
     totalSec: Math.max(Number(local?.totalSec) || 0, Number(remote?.totalSec) || 0),
     weeks: { ...(local?.weeks || {}) },
-    tracks: { ...(local?.tracks || {}) },
-    games: { ...(local?.games || {}) },
-    playlists: { ...(local?.playlists || {}) },
+    tracks: {},
+    games: {},
+    playlists: {},
+    cleared,
+    removed,
   };
   for (const [k, v] of Object.entries(remote?.weeks || {})) {
     out.weeks[k] = Math.max(Number(out.weeks[k]) || 0, Number(v) || 0);
   }
   for (const bucket of ["tracks", "games", "playlists"]) {
-    for (const [k, v] of Object.entries(remote?.[bucket] || {})) {
-      const cur = out[bucket][k] || { sec: 0, plays: 0 };
-      const r = v && typeof v === "object" ? v : { sec: Number(v) || 0, plays: 0 };
-      out[bucket][k] = {
-        ...cur,
-        ...r,
-        sec: Math.max(Number(cur.sec) || 0, Number(r.sec) || 0),
-        plays: Math.max(Number(cur.plays) || 0, Number(r.plays) || 0),
-        gameId: r.gameId || cur.gameId,
-      };
+    for (const side of [local, remote]) {
+      for (const [k, v] of Object.entries(side?.[bucket] || {})) {
+        const r = v && typeof v === "object" ? v : { sec: Number(v) || 0, plays: 0 };
+        // skip data from before the last delete
+        if ((r.gen || 0) < (cleared[`${bucket}|${k}`] || 0)) continue;
+        const cur = out[bucket][k] || { sec: 0, plays: 0 };
+        out[bucket][k] = {
+          ...cur,
+          ...r,
+          sec: Math.max(Number(cur.sec) || 0, Number(r.sec) || 0),
+          plays: Math.max(Number(cur.plays) || 0, Number(r.plays) || 0),
+          gameId: r.gameId || cur.gameId,
+        };
+      }
     }
   }
   return out;
@@ -244,26 +258,11 @@ function applySyncedLibrary(remoteLib) {
   } catch {}
   if (typeof renderLibrary === "function") renderLibrary({ animate: false });
   if (remoteLib.listenStats && typeof remoteLib.listenStats === "object") {
-    const local = loadListenStats();
-    const remote = remoteLib.listenStats;
-    const remoteEmpty =
-      !(Number(remote.totalSec) > 0) &&
-      !Object.keys(remote.tracks || {}).length &&
-      !Object.keys(remote.games || {}).length &&
-      !Object.keys(remote.playlists || {}).length;
-    const localHas =
-      Number(local.totalSec) > 0 ||
-      Object.keys(local.tracks || {}).length > 0 ||
-      Object.keys(local.games || {}).length > 0;
-    // Never replace real local stats with an empty cloud blob (wake / partial row)
-    if (remoteEmpty && localHas) {
-      /* keep local */
-    } else {
-      const merged = mergeListenStats(local, remote);
-      try {
-        localStorage.setItem(LISTEN_STATS_KEY, JSON.stringify(merged));
-      } catch {}
-    }
+    // merging with an empty cloud blob keeps local data, so always merge
+    const merged = mergeListenStats(loadListenStats(), remoteLib.listenStats);
+    try {
+      localStorage.setItem(LISTEN_STATS_KEY, JSON.stringify(merged));
+    } catch {}
   }
 }
 
@@ -339,6 +338,19 @@ async function pushCloudSync() {
   if (!supabase) throw new Error("Supabase nicht konfiguriert");
   const user = await getAuthUser();
   if (!user) throw new Error("Nicht angemeldet");
+
+  const { data: cloud, error: readError } = await supabase
+    .from("user_sync")
+    .select("library")
+    .eq("user_id", user.id)
+    .maybeSingle();
+  if (readError) throw readError;
+  if (cloud?.library?.listenStats) {
+    const merged = mergeListenStats(loadListenStats(), cloud.library.listenStats);
+    try {
+      localStorage.setItem(LISTEN_STATS_KEY, JSON.stringify(merged));
+    } catch {}
+  }
 
   const row = {
     user_id: user.id,
@@ -3131,10 +3143,24 @@ function loadListenStats() {
       tracks: raw.tracks && typeof raw.tracks === "object" ? raw.tracks : {},
       games: raw.games && typeof raw.games === "object" ? raw.games : {},
       playlists: raw.playlists && typeof raw.playlists === "object" ? raw.playlists : {},
+      cleared: raw.cleared && typeof raw.cleared === "object" ? raw.cleared : {},
+      removed: raw.removed && typeof raw.removed === "object" ? raw.removed : {},
     };
   } catch {
-    return { totalSec: 0, weeks: {}, tracks: {}, games: {}, playlists: {} };
+    return { totalSec: 0, weeks: {}, tracks: {}, games: {}, playlists: {}, cleared: {}, removed: {} };
   }
+}
+
+/** Total / week minus everything you deleted */
+function visibleListenTotal(stats) {
+  const gone = Object.values(stats.removed || {}).reduce((s, r) => s + (Number(r.sec) || 0), 0);
+  return Math.max(0, (Number(stats.totalSec) || 0) - gone);
+}
+function visibleListenWeek(stats, wk) {
+  const gone = Object.values(stats.removed || {})
+    .filter((r) => r.week === wk)
+    .reduce((s, r) => s + (Number(r.weekSec) || 0), 0);
+  return Math.max(0, (Number(stats.weeks?.[wk]) || 0) - gone);
 }
 
 function saveListenStats(stats) {
@@ -3229,20 +3255,20 @@ function flushListenTime(opts = {}) {
 
   const tk = listenClock.trackKey;
   if (!stats.tracks[tk]) {
-    stats.tracks[tk] = { sec: 0, plays: 0, gameId: listenClock.gameId };
+    stats.tracks[tk] = { sec: 0, plays: 0, gameId: listenClock.gameId, gen: stats.cleared[`tracks|${tk}`] || 0 };
   }
   stats.tracks[tk].sec += delta;
   stats.tracks[tk].gameId = listenClock.gameId;
 
   const gid = listenClock.gameId;
   if (gid) {
-    if (!stats.games[gid]) stats.games[gid] = { sec: 0, plays: 0 };
+    if (!stats.games[gid]) stats.games[gid] = { sec: 0, plays: 0, gen: stats.cleared[`games|${gid}`] || 0 };
     stats.games[gid].sec += delta;
   }
 
   const pid = listenClock.playlistId;
   if (pid) {
-    if (!stats.playlists[pid]) stats.playlists[pid] = { sec: 0, plays: 0 };
+    if (!stats.playlists[pid]) stats.playlists[pid] = { sec: 0, plays: 0, gen: stats.cleared[`playlists|${pid}`] || 0 };
     stats.playlists[pid].sec += delta;
   }
 
@@ -3279,54 +3305,34 @@ function endListenSession() {
   stopListenHeartbeat();
 }
 
-function clearListenTrack(trackKey) {
+function clearListenEntry(bucket, key) {
   const stats = loadListenStats();
-  const row = stats.tracks?.[trackKey];
+  const row = stats[bucket]?.[key];
   if (!row) return false;
   const sec = Number(row.sec) || 0;
-  delete stats.tracks[trackKey];
-  stats.totalSec = Math.max(0, (Number(stats.totalSec) || 0) - sec);
-  // best-effort week trim (current week only)
   const wk = isoWeekKey();
-  if (stats.weeks?.[wk] != null) {
-    stats.weeks[wk] = Math.max(0, (Number(stats.weeks[wk]) || 0) - sec);
-  }
+  const id = `${bucket}|${key}`;
+  stats.removed[`${id}|${row.gen || 0}`] = {
+    sec: Math.min(sec, visibleListenTotal(stats)),
+    week: wk,
+    weekSec: Math.min(sec, visibleListenWeek(stats, wk)),
+  };
+  stats.cleared[id] = Math.max(Date.now(), (stats.cleared[id] || 0) + 1);
+  delete stats[bucket][key];
   saveListenStats(stats);
   // Force immediate cloud push so delete sticks across devices
   if (typeof flushCloudSyncNow === "function") void flushCloudSyncNow();
   return true;
 }
 
-function clearListenGame(gameId) {
-  const stats = loadListenStats();
-  const row = stats.games?.[gameId];
-  if (!row) return false;
-  const sec = Number(row.sec) || 0;
-  delete stats.games[gameId];
-  stats.totalSec = Math.max(0, (Number(stats.totalSec) || 0) - sec);
-  const wk = isoWeekKey();
-  if (stats.weeks?.[wk] != null) {
-    stats.weeks[wk] = Math.max(0, (Number(stats.weeks[wk]) || 0) - sec);
-  }
-  saveListenStats(stats);
-  if (typeof flushCloudSyncNow === "function") void flushCloudSyncNow();
-  return true;
+function clearListenTrack(trackKey) {
+  return clearListenEntry("tracks", trackKey);
 }
-
+function clearListenGame(gameId) {
+  return clearListenEntry("games", gameId);
+}
 function clearListenPlaylist(plId) {
-  const stats = loadListenStats();
-  const row = stats.playlists?.[plId];
-  if (!row) return false;
-  const sec = Number(row.sec) || 0;
-  delete stats.playlists[plId];
-  stats.totalSec = Math.max(0, (Number(stats.totalSec) || 0) - sec);
-  const wk = isoWeekKey();
-  if (stats.weeks?.[wk] != null) {
-    stats.weeks[wk] = Math.max(0, (Number(stats.weeks[wk]) || 0) - sec);
-  }
-  saveListenStats(stats);
-  if (typeof flushCloudSyncNow === "function") void flushCloudSyncNow();
-  return true;
+  return clearListenEntry("playlists", plId);
 }
 
 function openListenTracksMenu(mode = "tracks") {
@@ -19052,8 +19058,8 @@ function syncProfileForm() {
   // Listening stats
   flushListenTime();
   const ls = loadListenStats();
-  setText("profile-stat-listen-total", formatListenDuration(ls.totalSec || 0));
-  setText("profile-stat-listen-week", formatListenDuration(ls.weeks?.[isoWeekKey()] || 0));
+  setText("profile-stat-listen-total", formatListenDuration(visibleListenTotal(ls)));
+  setText("profile-stat-listen-week", formatListenDuration(visibleListenWeek(ls, isoWeekKey())));
 
   // Top track by seconds
   let topTrack = null;
